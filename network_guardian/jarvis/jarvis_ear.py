@@ -27,7 +27,6 @@ import argparse
 import logging
 import os
 import queue
-import sys
 import threading
 import time
 from typing import Callable, Optional

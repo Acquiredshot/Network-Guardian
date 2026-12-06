@@ -24,7 +24,6 @@ import platform
 import socket
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -205,7 +204,7 @@ async def _tcp_open(ip: str, port: int) -> bool:
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            log.debug("Ignored non-fatal error in _tcp_open()", exc_info=True)
         return True
     except Exception:
         return False
@@ -231,7 +230,7 @@ async def _http_banner(ip: str, port: int) -> tuple[str, bool]:
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            log.debug("Ignored non-fatal error in _http_banner()", exc_info=True)
         text   = raw.decode("utf-8", errors="replace")
         banner = text[:200].replace("\r\n", " | ").replace("\n", " | ")
         is_ng  = any(sig in text.lower() for sig in _NG_SIGNALS)
@@ -263,7 +262,7 @@ async def health_check_probe(ip: str) -> ProbeHealth:
             return_exceptions=True,
         )
         result.open_ports = [
-            p for p, ok in zip(_PROBE_PORTS, port_results)
+            p for p, ok in zip(_PROBE_PORTS, port_results, strict=False)
             if ok is True
         ]
 
@@ -308,7 +307,7 @@ async def scan_subnet_for_probes(
     ping_results = await asyncio.gather(*ping_tasks, return_exceptions=True)
 
     live_hosts = [
-        str(h) for h, ok in zip(hosts, ping_results)
+        str(h) for h, ok in zip(hosts, ping_results, strict=False)
         if ok is True and str(h) not in known_ips
     ]
 
@@ -319,7 +318,7 @@ async def scan_subnet_for_probes(
             *[_tcp_open(ip, p) for p in _PROBE_PORTS],
             return_exceptions=True,
         )
-        open_ports = [p for p, ok in zip(_PROBE_PORTS, port_results) if ok is True]
+        open_ports = [p for p, ok in zip(_PROBE_PORTS, port_results, strict=False) if ok is True]
         if not open_ports:
             continue
 
@@ -386,7 +385,6 @@ def run_full_probe_report(subnet_override: str | None = None) -> ProbeReport:
         loop = asyncio.get_event_loop()
         if loop.is_running():
             # Already inside an event loop (e.g. notebook) — use run_coroutine_threadsafe
-            import concurrent.futures
             fut = asyncio.run_coroutine_threadsafe(
                 full_probe_report(subnet_override), loop
             )

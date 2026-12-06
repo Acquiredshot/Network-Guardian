@@ -12,15 +12,12 @@ Tests for the four integration goals:
 """
 
 import asyncio
-import json
 import pytest
 from datetime import datetime, timezone
-from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from network_guardian.core.events import Event, EventBus
 from network_guardian.agent.smart_firewall_agent import SmartFirewallAgent, InjectionDetection, InjectionType
-from network_guardian.agent.probe_firewall_bridge import ProbeFirewallBridge, DiscoveredService
+from network_guardian.agent.probe_firewall_bridge import ProbeFirewallBridge
 from network_guardian.agent.payload_harvester import PayloadHarvester
 from network_guardian.agent.probe_defensive_scanner import ProbeDefensiveScanner
 from network_guardian.agent.probe_attack_correlator import ProbeAttackCorrelator
@@ -98,7 +95,7 @@ class TestThreatIntelligenceFeedback:
         await asyncio.sleep(0.1)
 
         # Verify discovery recorded
-        service = bridge.get_service_by_ip_port("192.168.1.1", 0)
+        _service = bridge.get_service_by_ip_port("192.168.1.1", 0)
         # Service might not be fully registered, check stats instead
         stats = bridge.get_stats()
         assert "weak_auth_count" in stats
@@ -342,7 +339,7 @@ class TestIntegratedWorkflows:
     async def test_workflow_discovery_to_attack_correlation(self, event_bus, temp_dir):
         """Full workflow: probe discovers → firewall blocks correlated attack."""
         firewall = SmartFirewallAgent(event_bus=event_bus, data_dir=temp_dir)
-        bridge = ProbeFirewallBridge(event_bus=event_bus, smart_firewall=firewall)
+        _bridge = ProbeFirewallBridge(event_bus=event_bus, smart_firewall=firewall)
         correlator = ProbeAttackCorrelator(data_dir=temp_dir)
 
         firewall.set_correlator(correlator)

@@ -28,7 +28,7 @@ from html import escape
 from typing import Any, TYPE_CHECKING
 from urllib.parse import urljoin, urlsplit
 
-from network_guardian.core.events import Event, EventBus
+from network_guardian.core.events import Event
 from network_guardian.interface._controls import inject_controls
 from network_guardian.interface._security import (
     TeamStore, create_session_token, verify_session_token,
@@ -810,9 +810,9 @@ class Dashboard:
                 # CSRF: require custom header (blocks cross-origin form posts)
                 # Exempt Event Fabric intake (external apps: MASK, PakShield)
                 # Also exempt security-graph summary for external monitoring
-                # WiFi scanning uses a simple browser fetch without the XMLHttpRequest header,
-                # so allow that route to keep the live dashboard working.
-                if path != "/api/wifi/scan" and not path.startswith("/api/event-fabric/") \
+                # /api/wifi/scan is state-changing too, so it requires the header like
+                # every other POST (the dashboard's fetch() now sends it).
+                if not path.startswith("/api/event-fabric/") \
                    and not path.startswith("/api/security-graph/") \
                    and headers.get("x-requested-with") != "XMLHttpRequest":
                     writer.write(self._http_response(403, _CONTENT_TEXT, "Forbidden").encode())
@@ -1040,7 +1040,7 @@ class Dashboard:
         if not hosts:
             # Fall back to aggregated fleet agent discovery data
             merged: dict[str, dict] = {}
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 for h in report.get("discovered_hosts", []):
                     ip = h.get("ip", "")
@@ -1147,7 +1147,7 @@ class Dashboard:
     def _fleet_wifi_networks(self) -> list[dict]:
         """Aggregate WiFi networks from all fleet agent reports."""
         seen: dict[str, dict] = {}
-        for aid, agent in self._fleet._data.get("agents", {}).items():
+        for _aid, agent in self._fleet._data.get("agents", {}).items():
             report = agent.get("last_report") or {}
             for net in report.get("wifi_networks", []):
                 ssid = net.get("ssid") or net.get("SSID") or ""
@@ -1173,9 +1173,9 @@ class Dashboard:
                 if connected:
                     scanner._last_connected = connected
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _build_wifi_metrics()", exc_info=True)
         if connected is None:
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 for net in report.get("wifi_networks", []):
                     if net.get("connected") or net.get("is_connected"):
@@ -1290,10 +1290,10 @@ class Dashboard:
                 if connected:
                     scanner._last_connected = connected
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _api_wifi_status()", exc_info=True)
         # Fall back to most recent fleet agent report for connected network
         if connected is None:
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 nets = report.get("wifi_networks", [])
                 for net in nets:
@@ -1302,7 +1302,7 @@ class Dashboard:
                         break
                 if connected:
                     break
-        fleet_nets = self._fleet_wifi_networks()
+        _fleet_nets = self._fleet_wifi_networks()
         scans_total = sum(
             a.get("report_count", 0)
             for a in self._fleet._data.get("agents", {}).values()
@@ -1363,7 +1363,7 @@ class Dashboard:
                 return self._json_response({k: list(v) if isinstance(v, (set, frozenset)) else v for k, v in topo.items()})
         # Build topology from fleet agent reports (gateway → hosts)
         topo: dict[str, list[str]] = {}
-        for aid, agent in self._fleet._data.get("agents", {}).items():
+        for _aid, agent in self._fleet._data.get("agents", {}).items():
             report = agent.get("last_report") or {}
             gateway = report.get("gateway", "")
             hosts = [h.get("ip", "") for h in report.get("discovered_hosts", []) if h.get("ip")]
@@ -1530,7 +1530,7 @@ class Dashboard:
             try:
                 arp_cache = scanner._read_arp_table()
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _ctrl_auditor_audit()", exc_info=True)
         if arp_cache:
             self.engine.auditor.set_arp_cache(arp_cache)
         for t in targets:
@@ -1967,7 +1967,7 @@ class Dashboard:
                         "medium": "medium",
                         "low": "low",
                     }
-                    severity_str = severity_map.get(alert_data.get("severity", "medium"), "medium")
+                    _severity_str = severity_map.get(alert_data.get("severity", "medium"), "medium")
                     
                     # Create payload string for signature matching
                     payload = f"{threat_type}: {alert_data.get('description', '')}. Items: {', '.join(alert_data.get('affected_items', [])[:3])}"
@@ -2845,7 +2845,7 @@ class Dashboard:
 
     async def _ai_monitor_tick(self) -> None:
         """Single monitoring tick — ingest all fleet agents, update state."""
-        from datetime import datetime, timezone
+        from datetime import datetime
         now_iso = datetime.now(timezone.utc).isoformat()
         state = self._ai_state
         metrics = state["metrics"]
@@ -2856,8 +2856,8 @@ class Dashboard:
 
         for aid, agent in agents.items():
             diag = agent.get("last_diagnostics", {})
-            last_report = agent.get("last_report", {})
-            threat_reports = agent.get("threat_reports", [])
+            _last_report = agent.get("last_report", {})
+            _threat_reports = agent.get("threat_reports", [])
 
             # --- Live diagnostics (arrives every ~60s from probe) ---
             if diag:

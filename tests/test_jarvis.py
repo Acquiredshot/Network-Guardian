@@ -14,9 +14,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -31,8 +30,6 @@ from network_guardian.jarvis.jarvis_core import (
     JarvisCore,
     parse_intent,
     INTENT_MAP,
-    cmd_situation,
-    cmd_metrics,
     cmd_triage,
 )
 

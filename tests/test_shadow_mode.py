@@ -14,21 +14,15 @@ Verifies that when shadow_mode=True:
 from __future__ import annotations
 
 import asyncio
-import os
-import tempfile
-from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
 from network_guardian.agent.dual_pass_evaluator import (
-    BLOCK_THRESHOLD,
     DualPassEvaluator,
 )
 from network_guardian.agent.isolation_sandbox_engine import (
-    ISOLATION_THRESHOLD,
     IsolationSandboxEngine,
-    SessionStatus,
 )
 from network_guardian.config import Config
 from network_guardian.core.engine import Engine
@@ -46,7 +40,6 @@ class TestConfigShadowMode:
         assert cfg.shadow_mode is False
 
     def test_yaml_sets_shadow_mode(self, tmp_path):
-        import yaml
         from network_guardian.config import Config
 
         cfg_file = tmp_path / "ng.yaml"
@@ -55,7 +48,6 @@ class TestConfigShadowMode:
         assert cfg.shadow_mode is True
 
     def test_yaml_false_stays_false(self, tmp_path):
-        import yaml
         from network_guardian.config import Config
 
         cfg_file = tmp_path / "ng.yaml"

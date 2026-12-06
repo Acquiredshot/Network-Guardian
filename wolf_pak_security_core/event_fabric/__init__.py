@@ -18,6 +18,7 @@ Event flow:
 
 from __future__ import annotations
 
+import logging
 import asyncio
 import json
 import time
@@ -143,4 +144,4 @@ class EventFabric:
             try:
                 handler(event)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Ignored non-fatal error in _fan_out()", exc_info=True)

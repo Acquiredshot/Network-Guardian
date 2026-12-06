@@ -5,17 +5,14 @@
 
 from __future__ import annotations
 
-import asyncio
 import random
-import tempfile
 from pathlib import Path
 
 import pytest
-import pytest_asyncio
 
 from network_guardian.ai.anomaly import AnomalyScore
 from network_guardian.ai.device_baseline import DeviceBaseline, DeviceBaselineManager
-from network_guardian.ai.lateral_movement import LateralMovementAlert, LateralMovementDetector
+from network_guardian.ai.lateral_movement import LateralMovementDetector
 from network_guardian.ai.nodes import DeviceBaselineNode, LateralMovementNode, NodeGraph
 from network_guardian.core.events import Event, EventBus
 
@@ -185,7 +182,6 @@ class TestLateralMovementDetector:
         self, detector: LateralMovementDetector, src: str, n_windows: int, fan_out: int
     ) -> None:
         """Manually inject historical fan-out counts for *src*."""
-        from collections import deque
         dq = detector._history[src]
         for _ in range(n_windows):
             dq.append(fan_out)

@@ -10,7 +10,7 @@ dashboard with 8 pages and 20+ API endpoints.
 Pages:  /  /ids  /ips  /wifi  /cloaking  /explorer  /auditor  /ai
 """
 
-import sys, textwrap
+import sys
 
 DASHBOARD = "network_guardian/interface/dashboard.py"
 
@@ -815,7 +815,7 @@ async function doScan() {
   btn.textContent = 'Scanning...';
   st.textContent = 'scanning...';
   try {
-    const r = await fetch('/api/wifi/scan', { method: 'POST' });
+    const r = await fetch('/api/wifi/scan', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
     const d = await r.json();
     if (d.ok) {
       st.textContent = 'found ' + d.networks.length + ' networks';

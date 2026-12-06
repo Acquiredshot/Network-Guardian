@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, TYPE_CHECKING
 
-from network_guardian.core.events import Event, EventBus
+from network_guardian.core.events import EventBus
 
 if TYPE_CHECKING:
     from network_guardian.config import Config

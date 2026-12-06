@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -182,7 +181,7 @@ class ProbeThrottleAnalyzer:
             try:
                 return json.loads(_KNOWN_BSSID_CACHE.read_text(encoding="utf-8"))
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _load_bssid_cache()", exc_info=True)
         return {}
 
     def _save_bssid_cache(self, cache: dict[str, list[str]]) -> None:
@@ -191,7 +190,7 @@ class ProbeThrottleAnalyzer:
             _KNOWN_BSSID_CACHE.parent.mkdir(parents=True, exist_ok=True)
             _KNOWN_BSSID_CACHE.write_text(json.dumps(cache, indent=2), encoding="utf-8")
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in _save_bssid_cache()", exc_info=True)
 
     def analyze_wifi_networks(self, networks: list[dict[str, Any]]) -> list[ThreatAlert]:
         """Analyze WiFi networks for security issues."""

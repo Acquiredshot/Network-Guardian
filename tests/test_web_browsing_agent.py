@@ -6,8 +6,6 @@ Tests for network_guardian.agent.web_browsing_agent
 from __future__ import annotations
 
 import json
-import re
-import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -17,7 +15,6 @@ from network_guardian.agent.web_browsing_agent import (
     SafeWebBrowsingAgent,
     ThreatSignal,
     UrlCategory,
-    UrlVerdict,
     _combined_confidence,
     _domain_in_list,
     _extract_hostname,

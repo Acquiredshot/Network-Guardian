@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from action_gateway.integration import ActionGatewayIntegration, ActionGateway
+from action_gateway.integration import ActionGatewayIntegration
 
 
 class ActionGatewayFacade:

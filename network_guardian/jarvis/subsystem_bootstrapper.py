@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
@@ -143,7 +144,7 @@ class SubsystemBootstrapper:
                         proc.kill()
                         killed_any = True
                     except Exception:
-                        pass
+                        logging.getLogger(__name__).debug("Ignored non-fatal error in shutdown()", exc_info=True)
 
         self._release_port(MANAGED_PORT)
         if killed_any:
@@ -182,6 +183,7 @@ class SubsystemBootstrapper:
             try:
                 name, pid = proc.name(), proc.pid
             except Exception:
+                logging.getLogger(__name__).debug("Ignored non-fatal error in _resolve_port_collision()", exc_info=True)
                 continue
             self._log(f"Port {port} held by '{name}' (PID {pid}). Releasing...", level="warn")
             try:
@@ -198,7 +200,7 @@ class SubsystemBootstrapper:
             try:
                 proc.kill()
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Ignored non-fatal error in _release_port()", exc_info=True)
 
     def _spawn_ng(self) -> subprocess.Popen:
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
@@ -229,9 +231,9 @@ def _processes_on_port(port: int) -> list:
                 try:
                     result.append(psutil.Process(conn.pid))
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("Ignored non-fatal error in _processes_on_port()", exc_info=True)
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("Ignored non-fatal error in _processes_on_port()", exc_info=True)
     return result
 
 
@@ -246,5 +248,5 @@ def _find_ng_processes() -> list:
             if any(sig in name or sig in cmdline for sig in NG_PROCESS_SIGNATURES):
                 found.append(proc)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Ignored non-fatal error in _find_ng_processes()", exc_info=True)
     return found

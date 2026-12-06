@@ -6,10 +6,8 @@ Unit Tests: Probe Defensive Scanner
 """
 
 import pytest
-from pathlib import Path
 
 from network_guardian.agent.probe_defensive_scanner import ProbeDefensiveScanner
-from network_guardian.agent.smart_firewall_agent import SmartFirewallAgent
 
 
 @pytest.fixture

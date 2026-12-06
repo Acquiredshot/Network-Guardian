@@ -36,7 +36,6 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
-from urllib.parse import urlencode
 import urllib.request
 import urllib.error
 
@@ -333,7 +332,7 @@ class ProbeDefensiveScanner:
                 s.sendall(payload.encode())
                 return s.recv(4096).decode("utf-8", errors="ignore")
         except socket.timeout:
-            raise asyncio.TimeoutError()
+            raise asyncio.TimeoutError() from None
         except Exception as e:
             logger.debug(f"Socket error: {e}")
             return None

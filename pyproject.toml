@@ -72,9 +72,44 @@ network_guardian = ["saas/migrations/*.sql"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+extend-exclude = ["tk9.0", ".venv", "NSEP/.github"]
+
+[tool.ruff.lint]
+# Explicit ruleset so new ruff releases don't silently change what "clean" means:
+#   E9/F  syntax errors + pyflakes (unused imports/variables, undefined names, redefinitions)
+#   E711-E714,E721,E722,E731  comparison / bare-except correctness checks
+#   B     flake8-bugbear (real bug patterns)
+#   S     flake8-bandit (security)
+select = ["E9", "F", "E711", "E712", "E713", "E714", "E721", "E722", "E731", "B", "S"]
+ignore = [
+    # Security tool that shells out to fixed system utilities (ip, netsh, ...) with
+    # argument lists (never shell=True with user input): reviewed, accepted.
+    "S603", "S607",
+    # urlopen() targets are operator-supplied base-station / local-service URLs
+    # (CLI/config), not attacker-controlled input.
+    "S310",
+    # "0.0.0.0" appears as a literal in blocklists/comparisons and as an opt-in bind
+    # address (default bind is 127.0.0.1).
+    "S104",
+    # random is used only for timing jitter, decoy traffic and synthetic datasets,
+    # never for secrets/tokens (those use `secrets`).
+    "S311",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Re-export modules: imports are the public API.
+"__init__.py" = ["F401", "F403"]
+# pytest asserts and throw-away secrets/paths are expected in tests.
+"tests/**" = ["S101", "S105", "S106", "S108", "S608", "E712", "B007"]
+"**/tests/**" = ["S101", "S105", "S106", "S108", "S608", "E712", "B007"]
+# Stand-alone verification scripts use assert as their check mechanism.
+"_verify_*.py" = ["S101", "E712"]
+"verify_system.py" = ["S101"]
+"live_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 filterwarnings = [
     "ignore:.*asyncio\\.get_event_loop_policy.*:DeprecationWarning",

@@ -95,13 +95,13 @@ def cleanup(sig=None, frame=None):
             try:
                 if OS_TYPE != "Windows":
                     proc.kill()
-            except:
-                pass
+            except OSError:
+                logger.debug("Ignored non-fatal error in cleanup()", exc_info=True)
     for handle in log_streams:
         try:
             handle.close()
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in cleanup()", exc_info=True)
     logger.info("[+] All services stopped")
     sys.exit(0)
 

@@ -331,7 +331,7 @@ class FleetStore:
                 if hmac.compare_digest(exp2, signature):
                     return True
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in verify_signature()", exc_info=True)
         return False
 
 

@@ -18,7 +18,6 @@ Default URL: http://127.0.0.1:8080/api/event-fabric/intake
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import os
 import sys

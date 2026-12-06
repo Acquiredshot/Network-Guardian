@@ -3,8 +3,6 @@
 # or distribution is strictly prohibited. See LICENSE for terms.
 """Tests for IDS, IPS, and IP Cloaking subsystems."""
 
-import asyncio
-import time
 
 import pytest
 
@@ -20,15 +18,10 @@ from network_guardian.ids import (
     ThreatCategory,
 )
 from network_guardian.ips import (
-    BlockEntry,
-    BlockReason,
     IntrusionPreventionSystem,
-    IPSEvent,
-    RateLimitEntry,
     ResponseAction,
 )
 from network_guardian.cloaking import (
-    CloakIdentity,
     CloakMode,
     DecoyTarget,
     DecoyGenerator,

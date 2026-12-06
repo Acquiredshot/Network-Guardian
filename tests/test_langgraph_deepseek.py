@@ -17,14 +17,11 @@ without network access or a real Hermes API key.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
-import pytest_asyncio
 
 from network_guardian.ai.langgraph_reasoner import (
     NetworkGuardianState,
@@ -478,7 +475,6 @@ class TestTriageAgentLangGraphIntegration:
 
         # Manually set all required attrs
         from network_guardian.agent.triage_agent import SystemState
-        from collections import deque
         agent._state = SystemState()
         agent.engine = engine
         agent._history = []

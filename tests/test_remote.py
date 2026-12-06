@@ -11,14 +11,11 @@ execution, channel management, and engine integration.
 
 from __future__ import annotations
 
-import asyncio
-import time
 
 import pytest
 
 from network_guardian.config import Config
 from network_guardian.core.engine import Engine
-from network_guardian.core.events import EventBus
 from network_guardian.remote import (
     BaseChannel,
     ChannelConfig,
@@ -75,7 +72,7 @@ def remote_manager(engine):
 
 class TestRemotePermissionManager:
     def test_add_user(self, permissions):
-        user = permissions.add_user("123", ChannelType.TELEGRAM, PermissionLevel.READ)
+        _user = permissions.add_user("123", ChannelType.TELEGRAM, PermissionLevel.READ)
 
     def test_add_user_with_label(self, permissions):
         user = permissions.add_user("456", ChannelType.TELEGRAM, PermissionLevel.ADMIN, label="admin")
@@ -664,7 +661,7 @@ class TestMultiChannel:
         mgr.permissions.add_user("+111", ChannelType.TELEGRAM, PermissionLevel.ADMIN)
         mgr.permissions.add_user("+111", ChannelType.TELEGRAM, PermissionLevel.ADMIN)
 
-        tg = mgr.setup_cmdop_channel(ChannelType.TELEGRAM)
+        _tg = mgr.setup_cmdop_channel(ChannelType.TELEGRAM)
 
     async def test_three_channels_registered(self, engine):
         mgr = RemoteAccessManager(engine)

@@ -14,6 +14,8 @@ during the December 2026 full health check (branch `chore/health-check-2026-12`)
 | S5 | **High** | `SafeWebBrowsingAgent` SSRF guard | Redirects were followed automatically without re-checking the target, so a public page could bounce the agent to `127.0.0.1`, `169.254.169.254`, etc. Guard also missed `0.0.0.0`/`::`, IPv4-mapped IPv6 (`::ffff:127.0.0.1`), 6to4, multicast, reserved ranges, `.localhost`/`.internal` names, and trailing-dot / bracketed hosts. | Redirects are now followed manually (max 5) and every hop passes the SSRF guard; refused hops produce an `ssrf_redirect` signal. Guard rewritten (`_ip_is_non_public`) to cover all the above. List-only mode (`fetch_content=False`) no longer performs DNS lookups. Response streams are closed after reading. |
 | S6 | Medium | `fetch_patches.py` | Sent dashboard admin credentials with TLS verification disabled (`verify=False`). | Verification on by default. `NG_TLS_CA_BUNDLE` for self-signed dashboards; `NG_INSECURE_TLS=1` explicit opt-out. |
 | S7 | Low | Repository hygiene | `dashboard.log`, `dashboard_stderr.log`, `test_results.txt` were committed and exposed local Windows usernames/paths and login-attempt logs. | Untracked and added to `.gitignore` (with `*.log`). |
+| S9 | Medium | `ng-probe` / `ng-sentinel` `--password` | The operator password was passed on the command line, so every local user could read it in the process list (`ps`, `/proc/<pid>/cmdline`). The `run_local_probe.py` / `run_persistent_probe.py` launchers also passed the literal string `"<password>"` as the password. | New shared options (`add_credential_args` / `resolve_credentials` in `agent/probe.py`, used by both tools): `NG_PROBE_PASSWORD` (+ `NG_PROBE_USERNAME`) env vars, `--password-stdin`, `--password-file PATH` (warns if group/other readable), or the interactive `getpass` prompt. Precedence: stdin > file > env > deprecated flag. `--password` / `-p` still works but prints a deprecation warning and is blanked in the in-process `sys.argv`. Launchers no longer pass any password (credentials are inherited from the environment / cached token). **Note:** a password typed with the deprecated flag is still visible to other users for the life of the process on Linux — the scrub only protects in-process views, so migrate to the new options. |
+| S10 | Low | Dashboard `POST /api/wifi/scan` | CSRF-exempt (no `X-Requested-With` check) unlike every other state-changing POST; relied only on `SameSite=Strict`. | Exemption removed: the header is now required (403 otherwise). Session auth (401) and POST-only (405) unchanged. The dashboard-generating `_rebuild_all.py` template now sends the header. |
 | S8 | Info | `cli/hud.py` | SHA-1 used for radar placement flagged by linters. | Marked `usedforsecurity=False` (non-cryptographic use). |
 
 ## 2. Bug fixes
@@ -26,11 +28,36 @@ during the December 2026 full health check (branch `chore/health-check-2026-12`)
 | B4 | `fix_dashboard.py` | One-off patch script that did not parse (SyntaxError), hardcoded another developer's `C:\Users\CodyC\...` path, and would overwrite `dashboard.py` if run. | Removed. |
 | B5 | `tests/test_web_browsing_agent.py` | 4 tests depended on the host DNS resolver and failed on networks that return private/benchmark (198.18.0.0/15) answers. | Autouse hermetic-DNS fixture. |
 
+### 2b. Lint / code-quality cleanup (`ruff`)
+
+Ruff 0.17 with the project's previous (implicit, ever-growing default) rules reported **1,395** findings
+on `ruff check .`; with the explicit ruleset now committed in `pyproject.toml`
+(`E9, F, E711-E714, E721, E722, E731, B, S`) the same tree reported **2,256** (1,498 of them
+`assert` in tests). After this pass: **0** (`ruff check .` → "All checks passed!", including `NSEP/`).
+`tests/test_lint_clean.py` runs ruff in the test suite so it stays clean.
+
+| Category | Count (before) | Resolution |
+|----------|---------------|------------|
+| F401 unused imports | 265 | Removed (autofix). Verified no other module imports the removed names; `__init__.py` re-exports are intentional → per-file ignore. |
+| F541 / E401 | 57 / 8 | Autofixed. |
+| F841 unused variables | 34 | Renamed to `_name` or dropped unused `as e` (keeps the call and any side effects). |
+| F811 / F601 | 7 / 1 | Duplicate imports removed; duplicate `"firewall scan"` key in `jarvis_core.py` removed (the later value, which already won, is kept). |
+| S110 / S112 `except: pass` / `continue` | 48 | Now `logger.debug("Ignored non-fatal error in <fn>()", exc_info=True)` (+ same `continue`). Behavior unchanged; visible with `--verbose`. |
+| E722 bare `except` | 2 | `except (TypeError, ValueError)` for a `float()` parse; `except OSError` around `proc.kill()`. |
+| B905 / B007 / B904 | 20 / 16 / 3 | `zip(strict=False)` (explicit, same behavior), unused loop vars → `_i`, `raise … from None`. |
+| S608 SQL string building | 10 | Reviewed: only fixed column/table fragments and whitelisted ORDER BY are interpolated; all values are bound parameters → `# noqa: S608`. |
+| S105 / S108 / S103 / S602 / S501 | 8 | Reviewed false positives or intentional (enum names like `REVOKE_TOKEN`, malware-watch paths `/tmp/`, `chmod 755` on a generated shell script, `chcp` needs `shell=True`, router self-signed cert in a lab probe) → line-level `# noqa` with the rule id. |
+| Tests: S101, E712, B007 | ~1,500 | Per-file ignore for `tests/**` (pytest asserts, `== True` style). |
+
+**Rules intentionally ignored project-wide** (documented in `pyproject.toml`): `S603`/`S607` (subprocess with fixed argument lists for system utilities, never `shell=True` with user input), `S310` (`urlopen` on operator-supplied base-station URLs), `S104` (the literal `0.0.0.0` in blocklists/comparisons; default bind is `127.0.0.1`), `S311` (`random` used for jitter / decoys / synthetic data only).
+**Skipped as risky/out of scope:** style-only rules (E701/E702 multi-statement lines, E402 import order, E741 names — not enabled) and stylistic refactors; no code was reformatted.
+
 ## 3. Tests
 
-* Main suite: **719 passed / 4 failed → 755 passed / 0 failed** (36 new tests:
+* Main suite: **719 passed / 4 failed → 774 passed / 0 failed** (new tests:
   `tests/test_web_browsing_agent.py::TestSsrfGuardHardening`,
-  `tests/test_health_check_2026_12.py`).
+  `tests/test_health_check_2026_12.py`, `tests/test_probe_credentials.py`,
+  `tests/test_dashboard_wifi_csrf.py`, `tests/test_lint_clean.py`).
 * NSEP suite: **88 passed**.
 * `pip-audit`: 1 vulnerable package before (pytest 8.4.2, PYSEC-2026-1845) → **0 known vulnerabilities**.
 
@@ -59,6 +86,7 @@ were already at the latest version allowed by — and equal to — current relea
 ## 5. Remaining recommendations
 1. **Rotate the router admin password** (S1) and consider a history rewrite (BFG / `git filter-repo`) coordinated with all clones.
 2. Set `NG_EVENT_FABRIC_TOKEN` on the dashboard and any remote MASK/PakShield adapters.
-3. `ng-probe --password` exposes the password in the process list; prefer an env var / prompt.
-4. ~500 ruff findings remain (mostly unused imports, broad `except: pass`); worth a dedicated lint pass with CI enforcement.
-5. `/api/wifi/scan` is CSRF-exempt (relies on `SameSite=Strict` session cookies); consider requiring `X-Requested-With`.
+3. Move any scripts/service units still using `ng-probe --password` to `NG_PROBE_PASSWORD` / `--password-file` (the flag is deprecated and will be removed in a future release).
+4. Wire `ruff check .` and the test suites into CI (the lint test already enforces it locally).
+5. `wolf_pak_security/event_fabric/intake_server.py` imports `aiohttp`, which is not declared in any dependency list (the module is unused by the dashboard); declare it or remove the module.
+6. Consider a scheme allow-list (`http`/`https`) on operator-supplied base URLs before `urlopen` (S310 is ignored project-wide).

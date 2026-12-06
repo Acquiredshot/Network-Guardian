@@ -162,7 +162,6 @@ import urllib.error
 import http.cookiejar
 import ssl
 import re
-import time
 from base64 import b64encode
 from urllib.parse import urlencode
 
@@ -215,33 +214,33 @@ if auto:
         print(f"  redirect -> {redir.group(1)}")
 
 # Step 3: GET the recovery setup page
-print(f"\n=== Step 3: GET MNU_access_setRecovery_index.htm ===")
+print("\n=== Step 3: GET MNU_access_setRecovery_index.htm ===")
 time.sleep(0.3)
 body, code = do(f"https://{ip}/MNU_access_setRecovery_index.htm")
 print(f"  code={code}, len={len(body)}")
 
 # Dump full HTML
-print(f"\n--- FULL HTML ---")
+print("\n--- FULL HTML ---")
 print(body)
 
 # Parse forms, inputs, selects
 forms = re.findall(r'<form([^>]*)>', body, re.IGNORECASE)
 inputs = re.findall(r'<input([^>]*)>', body, re.IGNORECASE)
 selects = re.findall(r'<select([^>]*)>(.*?)</select>', body, re.DOTALL|re.IGNORECASE)
-print(f"\n--- FORMS ---")
+print("\n--- FORMS ---")
 for f in forms:
     print(f"  {f}")
-print(f"\n--- INPUTS ---")
+print("\n--- INPUTS ---")
 for inp in inputs:
     print(f"  {inp}")
-print(f"\n--- SELECTS ---")
+print("\n--- SELECTS ---")
 for s_attrs, s_body in selects:
     opts = re.findall(r'<option[^>]*value="([^"]*)"[^>]*>(.*?)</option>', s_body, re.IGNORECASE)
     name = re.search(r'name="([^"]*)"', s_attrs)
     print(f"  Select: {name.group(1) if name else '?'}, Options: {opts[:5]}")
 
 # Also try some other known Netgear management URLs
-print(f"\n=== Other pages ===")
+print("\n=== Other pages ===")
 for page in [
     "MNU_access_setRecovery.htm",
     "MNU_access_password.htm",

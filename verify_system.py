@@ -8,7 +8,6 @@ Run this before reporting issues!
 
 import sys
 import platform
-import subprocess
 from pathlib import Path
 import socket
 
@@ -42,8 +41,8 @@ def check_port_8080():
         else:
             print("✓ Port 8080 is available")
             return True
-    except Exception as e:
-        print(f"✓ Port check passed (assuming available)")
+    except Exception:
+        print("✓ Port check passed (assuming available)")
         return True
 
 def check_fleet_json():
@@ -80,8 +79,8 @@ def check_required_files():
 def check_network_guardian_module():
     """Check if network_guardian package is available."""
     try:
-        import network_guardian
-        print(f"✓ network_guardian module found")
+        import network_guardian  # noqa: F401
+        print("✓ network_guardian module found")
         return True
     except ImportError:
         print("✗ network_guardian module not found")

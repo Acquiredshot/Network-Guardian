@@ -26,8 +26,8 @@ import time
 
 from network_guardian.wolfpak.client import (
     WolfpakClient,
-    R, B, DIM, RED, GRN, YLW, BLU, MAG, CYN,
-    BRED, BGRN, BYEL, BBLU, BMAG, BCYN,
+    R, B, DIM, BLU, CYN,
+    BRED, BGRN, BYEL, BMAG, BCYN,
 )
 
 

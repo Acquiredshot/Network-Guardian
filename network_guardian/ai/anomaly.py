@@ -123,7 +123,7 @@ class IsolationForest(AnomalyDetector):
     def _normalise(self, sample: list[float]) -> list[float]:
         if not self._mean:
             return sample
-        return [(x - m) / s for x, m, s in zip(sample, self._mean, self._std)]
+        return [(x - m) / s for x, m, s in zip(sample, self._mean, self._std, strict=False)]
 
     # -- Training -------------------------------------------------------
 
@@ -245,7 +245,7 @@ class OneClassSVM(AnomalyDetector):
     def _normalise(self, sample: list[float]) -> list[float]:
         if not self._mean:
             return sample
-        return [(x - m) / s for x, m, s in zip(sample, self._mean, self._std)]
+        return [(x - m) / s for x, m, s in zip(sample, self._mean, self._std, strict=False)]
 
     def fit(self, data: list[list[float]]) -> None:
         if not data:
@@ -276,7 +276,7 @@ class OneClassSVM(AnomalyDetector):
         )
 
     def _rbf(self, a: list[float], b: list[float]) -> float:
-        sq_dist = sum((ai - bi) ** 2 for ai, bi in zip(a, b))
+        sq_dist = sum((ai - bi) ** 2 for ai, bi in zip(a, b, strict=False))
         return math.exp(-self._gamma_val * sq_dist)
 
     def _kernel_density(self, sample: list[float]) -> float:

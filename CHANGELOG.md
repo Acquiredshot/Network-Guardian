@@ -23,11 +23,21 @@ See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for full details.
 - Removed broken `fix_dashboard.py` one-off script.
 - Web-browsing tests made hermetic (no host DNS dependency).
 
+### Added (follow-up)
+- `ng-probe` / `ng-sentinel`: `NG_PROBE_PASSWORD` / `NG_PROBE_USERNAME`, `--password-stdin`, `--password-file`; `--password` deprecated (warns). Launcher scripts no longer pass a placeholder password.
+- `tests/test_lint_clean.py`; explicit ruff ruleset + per-file ignores in `pyproject.toml`.
+
+### Security (follow-up)
+- `/api/wifi/scan` now requires the `X-Requested-With: XMLHttpRequest` CSRF header like other state-changing POSTs.
+
+### Changed (follow-up)
+- Lint cleanup: ruff findings 2,256 → 0 (unused imports/variables, `except: pass` → debug-logged handlers, bare `except`, `zip(strict=)`, `raise … from`); no behavior changes. See docs/MITIGATIONS.md §2b.
+
 ### Dependencies
 - psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0; `requirements.lock` regenerated for Python 3.11 with hashes.
 
 ### Tests
-- 755 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
+- 774 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
 
 ---
 

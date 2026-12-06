@@ -10,13 +10,13 @@
 
 from __future__ import annotations
 
+import logging
 import asyncio
 import os
 import shutil
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 from typing import Callable, Optional
 
 from network_guardian.jarvis.telemetry_aggregator import TelemetryAggregator
@@ -25,12 +25,11 @@ from network_guardian.jarvis.threat_report_engine import ThreatReportEngine
 from network_guardian.jarvis.probe_commander import (
     list_registered_probes,
     run_full_probe_report,
-    ProbeReport,
 )
 
 # Voice + ear are optional (platform audio deps — macOS and Windows supported)
 try:
-    from network_guardian.jarvis.jarvis_voice import JarvisVoice, VoiceConfig
+    from network_guardian.jarvis.jarvis_voice import JarvisVoice
     _VOICE_AVAILABLE = True
 except Exception:
     _VOICE_AVAILABLE = False
@@ -192,7 +191,6 @@ INTENT_MAP: dict[str, str] = {
     "blocked":              "cmd_firewall",
     "last scan":            "cmd_firewall",
     "last firewall":        "cmd_firewall",
-    "firewall scan":        "cmd_firewall",
     "last attack":          "cmd_firewall",
     "recent attacks":       "cmd_firewall",
     "recent injection":     "cmd_firewall",
@@ -641,7 +639,7 @@ def cmd_metrics(_args: str) -> None:
 
         def _safe_f(v):
             try: return float(str(v).replace("%", ""))
-            except: return 0.0
+            except (TypeError, ValueError): return 0.0
 
         rows = [
             ["CPU Usage",       f"{m['cpu_percent']}%",  _level_badge(_safe_f(m['cpu_percent']), 70, 90)],
@@ -808,7 +806,6 @@ def cmd_probe_health(_args: str) -> None:
         try:
             loop = asyncio.get_event_loop()
             if loop.is_running():
-                import concurrent.futures
                 fut = asyncio.run_coroutine_threadsafe(_run_checks(), loop)
                 results = fut.result(timeout=20)
             else:
@@ -1180,9 +1177,9 @@ class JarvisCore:
             reply = _get_chat_reply(raw, _OPERATOR, api_key=api_key, context=context)
             if not reply:
                 reply = (
-                    f"I wasn't able to classify that request. "
-                    f"Try 'help' for a list of what I can do, or ask me about "
-                    f"threats, firewall, fleet, metrics, or lateral movement."
+                    "I wasn't able to classify that request. "
+                    "Try 'help' for a list of what I can do, or ask me about "
+                    "threats, firewall, fleet, metrics, or lateral movement."
                 )
             jarvis_say(reply, "info")
             if self._voice:
@@ -1205,7 +1202,7 @@ class JarvisCore:
                     if spoken:
                         self._voice.say(spoken)
                 except Exception:
-                    pass
+                    logging.getLogger(__name__).debug("Ignored non-fatal error in dispatch()", exc_info=True)
             return True
         return False
 

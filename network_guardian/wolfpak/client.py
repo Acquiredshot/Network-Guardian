@@ -303,7 +303,7 @@ class WolfpakClient:
     def table_row(cols: list, widths: list, colors: list | None = None) -> str:
         """Format a table row with column widths."""
         parts = []
-        for i, (col, w) in enumerate(zip(cols, widths)):
+        for i, (col, w) in enumerate(zip(cols, widths, strict=False)):
             col_s = str(col)
             c_on  = (colors[i] if colors and i < len(colors) else "") or ""
             c_off = R if c_on else ""

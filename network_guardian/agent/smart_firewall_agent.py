@@ -91,7 +91,7 @@ def _normalize_payload(payload: str) -> list[str]:
         if v2 not in variants:
             variants.append(v2)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _normalize_payload()", exc_info=True)
 
     # HTML entity decode
     try:
@@ -99,7 +99,7 @@ def _normalize_payload(payload: str) -> list[str]:
         if v not in variants:
             variants.append(v)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _normalize_payload()", exc_info=True)
 
     # Unicode NFKC normalisation (homoglyph bypass)
     try:
@@ -107,7 +107,7 @@ def _normalize_payload(payload: str) -> list[str]:
         if v not in variants:
             variants.append(v)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _normalize_payload()", exc_info=True)
 
     # Strip SQL inline comments /*…*/ (e.g. UN/**/ION)
     v = re.sub(r"/\*[^*]*\*/", " ", payload)
@@ -126,7 +126,7 @@ def _normalize_payload(payload: str) -> list[str]:
         if decoded and len(decoded) > 3 and decoded not in variants:
             variants.append(decoded)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _normalize_payload()", exc_info=True)
 
     return variants
 
@@ -752,7 +752,7 @@ class SmartFirewallAgent:
                 else:
                     actions.append({
                         "action":  f"Logged {det.source_ip}",
-                        "detail":  f"Auto-block disabled or IP allowlisted",
+                        "detail":  "Auto-block disabled or IP allowlisted",
                         "success": True,
                     })
 
@@ -1161,7 +1161,7 @@ class SmartFirewallAgent:
             )
             if was_discovered and correlation_score > 0.7:
                 det.confidence = min(det.confidence + 0.15, 1.0)
-                logger.info(f"Attack correlated with discovered endpoint, confidence +0.15")
+                logger.info("Attack correlated with discovered endpoint, confidence +0.15")
 
         # Check already blocked
         if self._ips.is_blocked(det.source_ip):
@@ -1606,7 +1606,7 @@ class SmartFirewallAgent:
                     d.pop("id", None)
                     result.setdefault(d["source_ip"], []).append(d)
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in _load_history()", exc_info=True)
         return result
 
     def _persist_history(self) -> None:
@@ -1735,7 +1735,6 @@ def _recommendation(inj_type: InjectionType) -> str:
 
 
 async def _cli_main() -> None:
-    import sys
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     print("Network Guardian — Smart Firewall Agent")

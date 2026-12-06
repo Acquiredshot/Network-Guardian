@@ -15,6 +15,7 @@ How it works:
 
 from __future__ import annotations
 
+import logging
 import argparse
 import asyncio
 import ipaddress
@@ -22,13 +23,10 @@ import json
 import os
 import platform
 import socket
-import subprocess
-import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 # ---------------------------------------------------------------------------
 # Paths & constants
@@ -183,7 +181,7 @@ async def check_port(ip: str, port: int) -> bool:
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Ignored non-fatal error in check_port()", exc_info=True)
         return True
     except Exception:
         return False
@@ -217,7 +215,7 @@ async def http_probe(ip: str, port: int) -> tuple[str, bool]:
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Ignored non-fatal error in http_probe()", exc_info=True)
 
         text = raw.decode("utf-8", errors="replace")
         banner = text[:300].replace("\r\n", " | ").replace("\n", " | ")
@@ -281,7 +279,7 @@ async def probe_host(
 
     # Open ports (parallel)
     port_checks = await asyncio.gather(*[check_port(ip, p) for p in PROBE_PORTS])
-    result.open_ports = [p for p, open_ in zip(PROBE_PORTS, port_checks) if open_]
+    result.open_ports = [p for p, open_ in zip(PROBE_PORTS, port_checks, strict=False) if open_]
 
     # HTTP banner grab on any open probe port
     for port in result.open_ports:
@@ -333,7 +331,7 @@ async def poll_fleet_api(base_url: str) -> list[dict]:
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Ignored non-fatal error in poll_fleet_api()", exc_info=True)
         body = raw.decode("utf-8", errors="replace")
         # Strip HTTP headers
         if "\r\n\r\n" in body:
@@ -429,7 +427,7 @@ async def main(subnet: str | None, base_url: str) -> None:
             if r.open_ports:
                 print(f"  Ports:    {r.open_ports}")
             if r.is_ng_base:
-                print(f"  NG Base:  YES — responded with Network Guardian fingerprint")
+                print("  NG Base:  YES — responded with Network Guardian fingerprint")
             if r.http_banner:
                 print(f"  Banner:   {r.http_banner[:100]}")
             print(f"  Score:    {r.score}/35")

@@ -12,10 +12,9 @@ import subprocess
 import tempfile
 import urllib.request
 import urllib.parse
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 logger = logging.getLogger("network_guardian")
 
@@ -191,7 +190,7 @@ def get_recent(conn: sqlite3.Connection, limit: int = 20) -> list[dict]:
     """, (limit,)).fetchall()
     keys = ["uid","subject","sender","spam_score","is_spam","is_infected",
             "malware_sig","threat_type","risk_level","action_taken","flagged","scanned_at"]
-    return [dict(zip(keys, r)) for r in rows]
+    return [dict(zip(keys, r, strict=False)) for r in rows]
 
 
 def get_weekly_volume(conn: sqlite3.Connection) -> list[dict]:
@@ -353,12 +352,12 @@ class EmailScanner:
                         preview = part.get_payload(decode=True).decode(errors="replace")[:500]
                         break
                     except Exception:
-                        pass
+                        logger.debug("Ignored non-fatal error in _body_preview()", exc_info=True)
         else:
             try:
                 preview = msg.get_payload(decode=True).decode(errors="replace")[:500]
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _body_preview()", exc_info=True)
         return preview
 
     def _scan_message(self, uid: str, raw: bytes) -> EmailScanResult:
@@ -432,7 +431,7 @@ class EmailScanner:
         try:
             conn.logout()
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in scan_once()", exc_info=True)
 
         flagged = sum(1 for r in results if r.flagged)
         logger.info("Scan complete: %d scanned, %d flagged (mode=%s)",

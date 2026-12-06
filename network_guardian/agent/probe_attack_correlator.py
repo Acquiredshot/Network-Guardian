@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from network_guardian.agent.smart_firewall_agent import InjectionDetection
+    pass
 
 logger = logging.getLogger("network_guardian.agent.probe_attack_correlator")
 

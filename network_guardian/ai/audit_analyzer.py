@@ -11,9 +11,7 @@ prioritise findings, and detect performance bottlenecks from raw scan data.
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import dataclass, field
-from typing import Any
 
 from network_guardian.ai.anomaly import AnomalyDetector, EnsembleDetector, IsolationForest, OneClassSVM
 from network_guardian.models.network import Finding, Host, HostStatus, Severity
@@ -107,7 +105,7 @@ class NetworkAuditAnalyzer:
         if len(feature_matrix) >= 5:
             self._detector.fit(feature_matrix)
             self._baseline_fitted = True
-            for profile, features in zip(profiles, feature_matrix):
+            for profile, features in zip(profiles, feature_matrix, strict=False):
                 result = self._detector.score(features)
                 profile.anomaly_score = result.score
                 if result.is_anomaly:

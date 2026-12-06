@@ -174,6 +174,7 @@ def observe_network_fallback() -> dict[str, Any]:
                 laddr = f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else ""
                 raddr = f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else ""
             except Exception:
+                logger.debug("Ignored non-fatal error in observe_network_fallback()", exc_info=True)
                 continue
             connections.append({
                 "proto": "tcp",

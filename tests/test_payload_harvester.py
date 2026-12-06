@@ -6,7 +6,6 @@ Unit Tests: Payload Harvester
 """
 
 import pytest
-from pathlib import Path
 
 from network_guardian.agent.payload_harvester import PayloadHarvester
 from network_guardian.agent.smart_firewall_agent import InjectionType

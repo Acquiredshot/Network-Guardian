@@ -69,7 +69,7 @@ class ThreatMapper:
 
         addresses = set(asset.get("addresses", []))
         hostnames = set(asset.get("hostnames", []))
-        fingerprints = set(asset.get("fingerprints", []))
+        _fingerprints = set(asset.get("fingerprints", []))
 
         for ioc_name, ioc_set in self._ioc_sets.items():
             for addr in addresses:

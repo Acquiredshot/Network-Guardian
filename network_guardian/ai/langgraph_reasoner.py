@@ -222,7 +222,7 @@ def reason_node(state: NetworkGuardianState) -> NetworkGuardianState:
             if json_match:
                 parsed = json.loads(json_match.group(1))
             else:
-                raise ValueError(f"Could not parse JSON from Hermes response: {answer[:300]}")
+                raise ValueError(f"Could not parse JSON from Hermes response: {answer[:300]}") from None
 
         intent_class = parsed.get("intent_class", "UNKNOWN").upper()
         confidence = float(parsed.get("confidence", 0.5))

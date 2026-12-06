@@ -252,7 +252,7 @@ def export_all(url: str, db_path: str, since_ms: int = 0) -> dict[str, int]:
     Returns dict of event_type -> count pushed.
     """
     counts: dict[str, int] = {}
-    host = os.path.basename(db_path)
+    _host = os.path.basename(db_path)
 
     # 1. Risk events
     rows = fetch_rows(

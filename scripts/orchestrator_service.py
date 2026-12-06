@@ -19,7 +19,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 import sys
 import time
@@ -31,13 +30,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from network_guardian.core.events import (
     CrossAppEnvelope,
-    EventBus,
-    EventStorage,
     get_event_bus,
     get_event_storage,
     publish_envelope,
 )
-from network_guardian.core.security_graph import get_security_graph
 
 logging.basicConfig(
     level=logging.INFO,
@@ -50,26 +46,17 @@ logger = logging.getLogger("orchestrator_service")
 from ai_security_orchestrator.detection import (
     DetectionEngine,
     DetectionFinding,
-    DetectionStatus,
 )
 from ai_security_orchestrator.investigation import (
     InvestigationEngine,
     InvestigationCase,
-    CaseStatus,
 )
 from ai_security_orchestrator.response import (
     ResponsePlanner,
     ResponsePlan,
-    ResponseAction,
-    ResponseActionType,
 )
 
 # Re-export from the public API module too
-from ai_orchestrator.portal import (
-    DetectionPipeline,
-    InvestigationSession,
-    ResponsePlanner as PortalResponsePlanner,
-)
 
 
 # ---------------------------------------------------------------------------

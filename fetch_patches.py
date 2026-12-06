@@ -3,6 +3,7 @@
 Fetch recommended patches and fixes from the centralized dashboard
 """
 
+import logging
 import json
 import os
 import sys
@@ -39,7 +40,7 @@ def _session_login(base_url: str, username: str, password: str):
             if data.get("ok"):
                 return session
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("Ignored non-fatal error in _session_login()", exc_info=True)
     return None
 
 

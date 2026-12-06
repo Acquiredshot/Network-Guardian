@@ -401,7 +401,7 @@ def main(argv: list[str] | None = None) -> None:
         # that can't encode the HUD's box-drawing and glyph characters —
         # switch to UTF-8 up front so Rich's Windows renderer doesn't choke.
         try:
-            subprocess.run(["chcp", "65001"], shell=True, capture_output=True, check=False)
+            subprocess.run(["chcp", "65001"], shell=True, capture_output=True, check=False)  # noqa: S602
         except OSError:
             pass
 

@@ -18,7 +18,6 @@ import queue
 import re
 import sys
 import threading
-import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -219,7 +218,7 @@ class JarvisGUI:
         try:
             self._append(f"  ✗ Error: {exc_val}\n  (full traceback → jarvis_crash.log)\n", "red")
         except Exception:
-            pass
+            _log.debug("Ignored non-fatal error in _on_tk_error()", exc_info=True)
 
     def _init_voice_bg(self) -> None:
         """Create JarvisVoice on the thread that will own the COM object."""
@@ -386,7 +385,6 @@ class JarvisGUI:
                  font=self._f_mono_sm).pack(anchor=tk.W, padx=10, pady=(0, 2))
 
         try:
-            from network_guardian.jarvis.jarvis_voice import JarvisVoice as _JV
             _vok = True
         except Exception:
             _vok = False
@@ -396,7 +394,6 @@ class JarvisGUI:
                  font=self._f_mono_sm).pack(anchor=tk.W, padx=10, pady=(0, 2))
 
         try:
-            import speech_recognition as _sr; import pyaudio as _pa
             _mok = True
         except Exception:
             _mok = False
@@ -585,7 +582,7 @@ class JarvisGUI:
             label, _ = eng.compute_threat_level()
             self._root.after(0, lambda: self._apply_metrics(m, label))
         except Exception:
-            pass
+            _log.debug("Ignored non-fatal error in _fetch_metrics()", exc_info=True)
 
     def _apply_metrics(self, m: dict, threat_label: str) -> None:
         def _pct(v) -> float:
@@ -645,7 +642,7 @@ class JarvisGUI:
         # Handle exit gracefully — only when typed, not from voice
         intent = parse_intent(raw)
         if intent == "cmd_exit":
-            self._append(f"\n  Shutting down. Stay secure.\n", "green")
+            self._append("\n  Shutting down. Stay secure.\n", "green")
             self._root.after(1200, self._root.destroy)
             return
 
@@ -806,7 +803,7 @@ class JarvisGUI:
                 else:
                     self._mic_btn.configure(fg=C["dim"])
             except Exception:
-                pass
+                _log.debug("Ignored non-fatal error in _poll_mic_state()", exc_info=True)
         self._root.after(400, self._poll_mic_state)
 
     # ─────────────────────────────────────────────────────────────
@@ -890,8 +887,8 @@ def main() -> None:
         try:
             root.tk.call("tk", "scaling", "1.0")
         except Exception:
-            pass
-        app  = JarvisGUI(root)
+            _log.debug("Ignored non-fatal error in main()", exc_info=True)
+        _app  = JarvisGUI(root)
         root.protocol("WM_DELETE_WINDOW", root.destroy)
         _log.info("Entering mainloop.")
         root.mainloop()

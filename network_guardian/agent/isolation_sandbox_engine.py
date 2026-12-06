@@ -330,7 +330,7 @@ class IsolationSandboxEngine:
             })
 
         effective = record.effective_score()
-        prev_status = record.status
+        _prev_status = record.status
 
         if effective >= ISOLATION_THRESHOLD and record.status not in (
             SessionStatus.ISOLATED, SessionStatus.RELEASED

@@ -122,6 +122,12 @@ HERMES_API_KEY=sk-<key> python -m network_guardian.jarvis.jarvis_core
 export NG_BASE=https://YOUR-DASHBOARD-URL
 export NG_KEY=YOUR_FLEET_KEY
 python -m network_guardian.agent.probe --tor --stealth
+
+# Operator login for the probe (keep the password OUT of the process list):
+export NG_PROBE_USERNAME=alice
+export NG_PROBE_PASSWORD='...'            # or: --password-stdin / --password-file PATH
+#   (omit everything to be prompted interactively; the old --password flag still works
+#    but is deprecated and prints a warning)
 ```
 
 Push events from Mask and Pakshield into the Event Fabric:

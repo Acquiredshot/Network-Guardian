@@ -6,7 +6,9 @@
 import os
 import sys
 
-import urllib3, requests, re
+import urllib3
+import requests
+import re
 urllib3.disable_warnings()
 
 # Credentials are NEVER hardcoded (previous revisions leaked a real router
@@ -144,7 +146,7 @@ if m_action:
             # Show what we got
             print(f"  body={r_serial.text[:500]}")
     else:
-        print(f"  No answer1 field in response")
+        print("  No answer1 field in response")
         print(f"  body={r_serial.text[:500]}")
 else:
     print("  NO TOKEN FOUND in page")
@@ -162,7 +164,7 @@ for proto in ["http", "https"]:
         data = ENVELOPE.format(body=body)
         h = {"SOAPAction": "urn:NETGEAR-ROUTER:service:ParentalControl:1#Authenticate",
              "Content-Type": "text/xml; charset=utf-8"}
-        r = requests.post(url, data=data, headers=h, auth=AUTH, verify=False, timeout=5)
+        r = requests.post(url, data=data, headers=h, auth=AUTH, verify=False, timeout=5)  # noqa: S501
         print(f"  {proto}:5000 → code={r.status_code}, rc={get_rc(r.text)}")
     except Exception as e:
         print(f"  {proto}:5000 → {type(e).__name__}: {e}")

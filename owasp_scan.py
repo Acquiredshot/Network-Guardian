@@ -24,11 +24,8 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import json
-import socket
 import sys
 import time
-from typing import Any
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -134,7 +131,7 @@ async def test_a01(host: str, port: int):
         resp = await raw_request(host, port, req)
         status, _, body = parse_response(resp)
         if verb == "TRACE" and status == 200 and verb in body.upper():
-            report("A01", "MEDIUM", f"TRACE method enabled",
+            report("A01", "MEDIUM", "TRACE method enabled",
                    "Server reflects request body back — enables XST attacks",
                    "Disable TRACE method")
             break
@@ -259,7 +256,7 @@ async def test_a03(host: str, port: int):
         report_pass("A03", "No SQL injection errors triggered")
 
     # Test 4: Command injection in Host header
-    req = f"GET /api/health HTTP/1.1\r\nHost: ;whoami\r\n\r\n"
+    req = "GET /api/health HTTP/1.1\r\nHost: ;whoami\r\n\r\n"
     resp = await raw_request(host, port, req)
     _, _, body = parse_response(resp)
     # Only flag if the response contains a system username that is NOT part of a
@@ -342,7 +339,7 @@ async def test_a04(host: str, port: int):
     _, _, body = parse_response(resp)
     if "Traceback" in body or "File \"" in body or "line " in body:
         report("A04", "MEDIUM", "Stack trace leaked in error response",
-               f"Body contains Python traceback",
+               "Body contains Python traceback",
                "Return generic error messages, log details server-side")
     else:
         report_pass("A04", "Error pages don't leak stack traces")
@@ -591,7 +588,7 @@ async def test_a09(host: str, port: int):
 
     # Test 2: Check if security events are logged
     from network_guardian.core.events import EventBus
-    bus = EventBus()
+    _bus = EventBus()
     security_topics = ["audit.finding", "monitor.anomaly", "ai.anomaly_detected"]
     # The Dashboard subscribes to these for the event feed
     from network_guardian.interface.dashboard import Dashboard
@@ -599,7 +596,7 @@ async def test_a09(host: str, port: int):
     logged_topics = [t for t in security_topics if t in src]
     if len(logged_topics) < len(security_topics):
         missing = set(security_topics) - set(logged_topics)
-        report("A09", "LOW", f"Dashboard doesn't capture all security events",
+        report("A09", "LOW", "Dashboard doesn't capture all security events",
                f"Missing: {', '.join(missing)}",
                "Subscribe to all security-relevant event topics")
     else:
@@ -641,7 +638,6 @@ async def test_a10(host: str, port: int):
         report_pass("A10", "Dashboard routes are static — no user-supplied URL handling")
 
     # Test 2: Check sensors for SSRF-like behaviour
-    from network_guardian.sensors import PingSensor, PortScanner, NmapSensor
     # PingSensor and PortScanner accept target IPs — these are by design
     # but check they don't auto-resolve internal hostnames to cloud metadata
     report("A10", "INFO", "Sensors accept target IPs by design (audit/scan tools)",
@@ -667,7 +663,7 @@ async def test_bonus(host: str, port: int):
         await writer.drain()
         # Wait and see if server times us out
         try:
-            data = await asyncio.wait_for(reader.read(1024), timeout=12)
+            _data = await asyncio.wait_for(reader.read(1024), timeout=12)
             # If we got data or disconnect within 12s, server has a timeout
             report_pass("BONUS", "Server enforces request read timeout (good)")
         except asyncio.TimeoutError:

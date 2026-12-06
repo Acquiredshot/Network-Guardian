@@ -28,8 +28,8 @@ import sys
 
 from network_guardian.wolfpak.client import (
     WolfpakClient,
-    R, B, DIM, RED, GRN, YLW, BLU, MAG, CYN,
-    BRED, BGRN, BYEL, BBLU, BMAG, BCYN,
+    R, B, DIM, BLU, CYN,
+    BRED, BGRN, BYEL, BMAG,
 )
 
 
@@ -39,7 +39,7 @@ from network_guardian.wolfpak.client import (
 
 _SEV_COLOR = {
     "critical": BRED,
-    "high":     f"\033[1;31m" if sys.stdout.isatty() else "",  # bold red-orange
+    "high":     "\033[1;31m" if sys.stdout.isatty() else "",  # bold red-orange
     "medium":   BYEL,
     "low":      BGRN,
     "info":     DIM,

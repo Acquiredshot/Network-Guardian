@@ -19,14 +19,11 @@ Runs in background during testing to:
 """
 
 import json
-import sys
 import time
 from pathlib import Path
-from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime
 from dataclasses import dataclass, asdict
 from typing import Any, Optional
-import threading
 
 
 @dataclass
@@ -223,7 +220,7 @@ class DataCollector:
         avg_blocked = sum(m.blocked_ips for m in self.metrics) / len(self.metrics)
         avg_confidence = sum(m.avg_confidence for m in self.metrics) / len(self.metrics)
 
-        print(f"\n[+] Averages:")
+        print("\n[+] Averages:")
         print(f"    - Firewall events per snapshot: {avg_events:.1f}")
         print(f"    - Blocked IPs per snapshot: {avg_blocked:.1f}")
         print(f"    - Avg rule confidence: {avg_confidence:.2f}")
@@ -233,14 +230,14 @@ class DataCollector:
         peak_blocked = max(m.blocked_ips for m in self.metrics)
         peak_vulns = max(m.vulnerabilities for m in self.metrics)
 
-        print(f"\n[+] Peaks:")
+        print("\n[+] Peaks:")
         print(f"    - Peak events: {peak_events}")
         print(f"    - Peak blocked IPs: {peak_blocked}")
         print(f"    - Peak vulnerabilities: {peak_vulns}")
 
         # Final state
         final = self.metrics[-1]
-        print(f"\n[+] Final state:")
+        print("\n[+] Final state:")
         print(f"    - Firewall events: {final.firewall_events}")
         print(f"    - Blocked IPs: {final.blocked_ips}")
         print(f"    - Correlation events: {final.correlation_events}")
@@ -277,26 +274,26 @@ class DataCollector:
         print("=" * 80)
 
         print(f"\n[*] Timestamp: {metric.timestamp}")
-        print(f"\n[+] Smart Firewall:")
+        print("\n[+] Smart Firewall:")
         print(f"    - Total events recorded: {metric.firewall_events}")
         print(f"    - Unique blocked IPs: {metric.blocked_ips}")
 
-        print(f"\n[+] Attack Correlation:")
+        print("\n[+] Attack Correlation:")
         print(f"    - Correlation events: {metric.correlation_events}")
         print(f"    - Discovered services: {metric.discovered_services}")
 
-        print(f"\n[+] Payload Harvesting:")
+        print("\n[+] Payload Harvesting:")
         print(f"    - Harvested rules: {metric.harvested_rules}")
         print(f"    - Avg confidence: {metric.avg_confidence:.2f}")
 
-        print(f"\n[+] Defensive Scanning:")
+        print("\n[+] Defensive Scanning:")
         print(f"    - Total scans: {metric.scan_results}")
         print(f"    - Vulnerabilities found: {metric.vulnerabilities}")
 
         # Trend analysis
         if len(self.metrics) > 1:
             prev = self.metrics[-1]
-            print(f"\n[+] Changes since last measurement:")
+            print("\n[+] Changes since last measurement:")
             print(f"    - Events: {metric.firewall_events - prev.firewall_events:+d}")
             print(f"    - Blocked IPs: {metric.blocked_ips - prev.blocked_ips:+d}")
             print(f"    - Correlations: {metric.correlation_events - prev.correlation_events:+d}")

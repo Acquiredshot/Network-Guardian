@@ -172,8 +172,8 @@ def _configure_common(config: Config, data_dir: Path, database_url: str) -> None
     config.saas.mode = "saas"
     config.data_dir = data_dir
     config.saas.database_url = database_url
-    config.saas.jwt_secret = "validator-secret"
-    config.saas.stripe_webhook_secret = "whsec_validator"
+    config.saas.jwt_secret = "validator-secret"  # noqa: S105
+    config.saas.stripe_webhook_secret = "whsec_validator"  # noqa: S105
 
 
 def run_sqlite_mode(workdir: Path) -> None:

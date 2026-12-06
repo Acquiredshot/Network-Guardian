@@ -21,12 +21,10 @@ import sys
 import signal
 import logging
 from pathlib import Path
-from datetime import datetime, timezone
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from network_guardian.core.engine import Engine
-from network_guardian.core.events import Event
 
 
 # Configure logging
@@ -60,8 +58,8 @@ class FullSystemCoordinator:
         logger.info(f"      ✓ Firewall running (auto_block={fw.auto_block})")
 
         logger.info("[3/6] Initializing Probe-Firewall Bridge...")
-        bridge = self.engine.probe_bridge
-        logger.info(f"      ✓ Bridge ready (subscribed to probe events)")
+        _bridge = self.engine.probe_bridge
+        logger.info("      ✓ Bridge ready (subscribed to probe events)")
 
         logger.info("[4/6] Initializing Payload Harvester...")
         harvester = self.engine.payload_harvester
@@ -69,20 +67,20 @@ class FullSystemCoordinator:
         logger.info(f"      ✓ Harvester ready ({len(rules)} existing rules)")
 
         logger.info("[5/6] Initializing Attack Correlator...")
-        correlator = self.engine.attack_correlator
-        logger.info(f"      ✓ Correlator ready")
+        _correlator = self.engine.attack_correlator
+        logger.info("      ✓ Correlator ready")
 
         logger.info("[6/6] Initializing Defensive Scanner...")
-        scanner = self.engine.defensive_scanner
-        logger.info(f"      ✓ Scanner ready")
+        _scanner = self.engine.defensive_scanner
+        logger.info("      ✓ Scanner ready")
 
         logger.info("[7/9] Initializing MCP/API Protocol Parser...")
         _ = self.engine.mcp_parser
-        logger.info(f"      ✓ MCP parser ready (JSON-RPC / MCP / GraphQL / multi-agent)")
+        logger.info("      ✓ MCP parser ready (JSON-RPC / MCP / GraphQL / multi-agent)")
 
         logger.info("[8/9] Initializing Dual-Pass Evaluation Pipeline...")
         _ = self.engine.dual_pass_evaluator
-        logger.info(f"      ✓ Dual-pass evaluator ready (pre + post workers)")
+        logger.info("      ✓ Dual-pass evaluator ready (pre + post workers)")
 
         logger.info("[9/9] Initializing Isolation & Sandboxing Engine...")
         _ = self.engine.isolation_sandbox

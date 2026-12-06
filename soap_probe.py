@@ -6,7 +6,8 @@
 import os
 import sys
 
-import urllib3, requests
+import urllib3
+import requests
 urllib3.disable_warnings()
 
 # Credentials are NEVER hardcoded (previous revisions leaked a real router
