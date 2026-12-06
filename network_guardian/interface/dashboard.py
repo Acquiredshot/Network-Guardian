@@ -17,6 +17,7 @@ with a proper reverse proxy (nginx / caddy).
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import secrets
@@ -568,6 +569,18 @@ def _serialise(obj: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
+
+def _safe_next(path: str) -> str:
+    """Return *path* safe for a ``Location: /login?next=`` header.
+
+    Strips CR/LF and other control characters (header injection) and refuses
+    scheme-relative or absolute targets (open redirect).
+    """
+    cleaned = "".join(ch for ch in path if ch.isprintable() and ch not in "\r\n")
+    if not cleaned.startswith("/") or cleaned.startswith("//") or "\\" in cleaned:
+        return "/"
+    return cleaned
+
 class Dashboard:
     """Lightweight async HTTP dashboard.
 
@@ -846,7 +859,7 @@ class Dashboard:
                 else:
                     writer.write(self._http_response(
                         302, _CONTENT_TEXT, "Redirecting",
-                        extra_headers=f"Location: /login?next={path}\r\n").encode())
+                        extra_headers=f"Location: /login?next={_safe_next(path)}\r\n").encode())
                 await writer.drain()
                 logger.warning("Unauthenticated request from %s: %s %s", client_ip, method, path)
                 return
@@ -879,6 +892,13 @@ class Dashboard:
                 response = self._fleet_register(body, headers)
             elif path == "/api/fleet/auth":
                 response = self._fleet_auth(body, headers)
+            elif path.startswith(tuple(_EVENT_FABRIC_PATHS)) \
+                    and not self._event_fabric_authorized(headers, client_ip):
+                logger.warning("Rejected Event Fabric request from %s: %s %s",
+                               client_ip, method, path)
+                response = Dashboard._json_response_error(
+                    401, "unauthorized",
+                    "Event Fabric token required (set NG_EVENT_FABRIC_TOKEN)")
             elif path.startswith("/api/event-fabric/intake"):
                 response = await self._event_fabric_intake(body)
             elif path == "/api/security-graph/summary":
@@ -892,6 +912,15 @@ class Dashboard:
                     response = self._http_response(403, _CONTENT_TEXT, "Admin access required")
                 else:
                     response = self._route(path)
+            elif path == "/api/wifi/scan":
+                # Async handler: must be awaited (previously routed through the
+                # sync _route() table, which returned an un-awaited coroutine
+                # and silently dropped the connection).  Scanning is an action,
+                # so only POST is accepted.
+                if method.upper() != "POST":
+                    response = self._http_response(405, _CONTENT_TEXT, "Method Not Allowed")
+                else:
+                    response = await self._api_wifi_scan()
             elif path == "/api/ai/live":
                 # SSE — takes over the connection; returns without writing a response
                 await self._sse_ai_live(writer)
@@ -943,7 +972,6 @@ class Dashboard:
             "/api/ids/alerts": self._api_ids_alerts,
             "/api/ids/rules": self._api_ids_rules,
             "/api/wifi/networks": self._api_wifi_networks,
-            "/api/wifi/scan": self._api_wifi_scan,
             "/api/wifi/status": self._api_wifi_status,
             "/api/wifi/metrics": self._api_wifi_metrics_route,
             "/api/cloaking/status": self._api_cloaking_status,
@@ -2003,6 +2031,35 @@ class Dashboard:
     def _api_fleet_key(self) -> str:
         return self._json_response({"key": self._fleet.fleet_key})
 
+    @staticmethod
+    def _event_fabric_authorized(headers: dict[str, str], client_ip: str) -> bool:
+        """Authorize Event Fabric intake / graph-summary requests.
+
+        These routes are exempt from the session login because external apps
+        (MASK, PakShield) call them.  Previously they were completely open to
+        anyone who could reach the dashboard port, letting any host inject
+        forged security events.  Now:
+
+        * If ``NG_EVENT_FABRIC_TOKEN`` is set, callers must present it via
+          ``X-Event-Fabric-Token`` or ``Authorization: Bearer <token>``
+          (constant-time comparison).
+        * If it is not set, only loopback clients are accepted, which keeps
+          the default same-host adapters working.
+        """
+        expected = os.environ.get("NG_EVENT_FABRIC_TOKEN", "").strip()
+        if expected:
+            supplied = headers.get("x-event-fabric-token", "").strip()
+            if not supplied:
+                auth = headers.get("authorization", "")
+                if auth.lower().startswith("bearer "):
+                    supplied = auth[7:].strip()
+            return bool(supplied) and hmac.compare_digest(
+                supplied.encode(), expected.encode())
+        try:
+            return ipaddress.ip_address(client_ip).is_loopback
+        except ValueError:
+            return False
+
     async def _event_fabric_intake(self, body: bytes) -> str:
         """POST /api/event-fabric/intake — ingest a CrossAppEnvelope from MASK / PakShield.
 
@@ -2071,12 +2128,11 @@ class Dashboard:
                 "graph": summary,
                 "storage": {
                     "total_events": len(storage.query()),
-                    "db_path": storage.db_path,
                 },
             })
         except Exception as exc:
             logger.exception("Graph summary failed: %s", exc)
-            return self._json_response_error(500, "summary_error", str(exc))
+            return self._json_response_error(500, "summary_error", "Internal error")
 
     def _api_fleet_agent(self, path: str) -> str:
         agent_id = path.split("/api/fleet/agent/", 1)[-1].split("/")[0]

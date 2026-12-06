@@ -229,7 +229,8 @@ class JarvisGUI:
             op = os.environ.get("JARVIS_OPERATOR", "sir").split()[0]
             self._core._voice.say(f"J.A.R.V.I.S. online. All systems standing by, {op}.")
         except Exception as exc:
-            self._root.after(0, lambda: self._append(f"  Voice init error: {exc}\n", "yellow"))
+            msg = f"  Voice init error: {exc}\n"  # bind now: `exc` is cleared after except
+            self._root.after(0, lambda: self._append(msg, "yellow"))
 
     # ─────────────────────────────────────────────────────────────
     #  Window / font setup

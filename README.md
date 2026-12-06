@@ -146,6 +146,10 @@ pytest tests/ -v
 - `reportlab` (PDF reports), `psutil` (malware scan), `watchdog` (ransomware monitor) — installed via `pip install -e .`
 - Optional: `pyyaml`, `langgraph` + `langchain-openai` + `langchain-core` (Hermes triage), `PyQt5` (desktop app)
 
+## Security Mitigations
+
+See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for the latest security fixes, mitigations and dependency changes.
+
 ## Secret Hygiene
 
 Never commit real credentials. Use env vars. Run `grep -RInE "(token|secret|password|fleet_key)" .` before every push. Keep the repo **private**.

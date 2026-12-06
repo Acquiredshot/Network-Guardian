@@ -4,6 +4,33 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v56] — 2026-12-06 — Health check
+
+See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for full details.
+
+### Security
+- Removed hardcoded router admin password and serial from `soap_probe.py` / `soap_probe2.py` (now env vars). Rotate the old password.
+- Event Fabric intake and security-graph summary now require `NG_EVENT_FABRIC_TOKEN` (or loopback-only when unset); summary no longer leaks DB path / exception text.
+- Login redirect `next` parameter sanitised (header injection / open redirect).
+- SafeWebBrowsingAgent: every redirect hop re-checked by the SSRF guard; guard covers 0.0.0.0, IPv4-mapped IPv6, multicast, reserved, `.localhost`/`.internal`; no DNS in list-only mode.
+- `fetch_patches.py` verifies TLS by default (`NG_TLS_CA_BUNDLE`, `NG_INSECURE_TLS=1`).
+- Untracked committed runtime logs containing local usernames/paths.
+
+### Fixed
+- `/api/wifi/scan` never worked (un-awaited coroutine); now awaited, POST only.
+- `jarvis_ear.py` SyntaxError on Python 3.11.
+- `jarvis_gui.py` NameError in voice-init error path.
+- Removed broken `fix_dashboard.py` one-off script.
+- Web-browsing tests made hermetic (no host DNS dependency).
+
+### Dependencies
+- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0; `requirements.lock` regenerated for Python 3.11 with hashes.
+
+### Tests
+- 755 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
+
+---
+
 ## [v55] — 2026-09-26
 
 ### Added — Wolf-Pak Platform Roadmap: Phase 1 Scaffolding

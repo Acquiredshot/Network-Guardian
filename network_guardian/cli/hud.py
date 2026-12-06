@@ -115,7 +115,7 @@ def _log_entries(agent: dict, limit: int = 8) -> list[dict]:
 
 def _ip_polar(ip: str) -> tuple[float, float]:
     """Deterministic angle/radius so a given host stays put between refreshes."""
-    h = hashlib.sha1(ip.encode()).hexdigest()
+    h = hashlib.sha1(ip.encode(), usedforsecurity=False).hexdigest()
     angle = float(int(h[:4], 16) % 360)
     frac = 0.25 + (int(h[4:8], 16) % 700) / 1000.0
     return angle, min(frac, 0.95)
