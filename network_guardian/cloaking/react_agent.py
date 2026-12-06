@@ -18,6 +18,8 @@ it grows smarter with every network it encounters.
 
 from __future__ import annotations
 
+from network_guardian.utils.http import require_http_request
+
 import asyncio
 import json
 import logging
@@ -149,6 +151,7 @@ def _get_public_ip() -> str:
             "https://api.ipify.org",
             headers={"User-Agent": "NetworkGuardian/1.0"},
         )
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.read().decode().strip()
     except Exception:

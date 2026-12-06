@@ -31,6 +31,7 @@ dependencies = [
     "psutil>=7.0,<8",
     "watchdog>=6.0,<8",
     "reportlab>=4.0,<6",
+    "aiohttp>=3.11,<4",
 ]
 
 [project.optional-dependencies]
@@ -43,6 +44,7 @@ dev = [
     "pytest>=9.0.3,<10",
     "pytest-asyncio>=1.0,<2",
     "ruff>=0.4,<1",
+    "pip-audit>=2.7,<3",
 ]
 remote = [
     "cmdop>=0.1",
@@ -85,8 +87,8 @@ ignore = [
     # Security tool that shells out to fixed system utilities (ip, netsh, ...) with
     # argument lists (never shell=True with user input): reviewed, accepted.
     "S603", "S607",
-    # urlopen() targets are operator-supplied base-station / local-service URLs
-    # (CLI/config), not attacker-controlled input.
+    # urlopen() targets are operator-supplied base-station / local-service URLs.
+    # Every such call is preceded by require_http_url() (http/https allow-list).
     "S310",
     # "0.0.0.0" appears as a literal in blocklists/comparisons and as an opt-in bind
     # address (default bind is 127.0.0.1).

@@ -40,6 +40,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from network_guardian.utils.http import require_http_request
 from dataclasses import dataclass
 from typing import Optional
 
@@ -399,6 +400,7 @@ class CovertComms:
         )
         try:
             opener = self._opener or urllib.request.build_opener()
+            require_http_request(req)
             with opener.open(req, timeout=t) as resp:
                 body = json.loads(resp.read())
                 return True, body
@@ -430,6 +432,7 @@ class CovertComms:
         req = urllib.request.Request(url, method="GET", headers=full_headers)
         try:
             opener = self._opener or urllib.request.build_opener()
+            require_http_request(req)
             with opener.open(req, timeout=t) as resp:
                 body = json.loads(resp.read())
                 return True, body
@@ -574,6 +577,7 @@ class CovertComms:
                     target,
                     headers={"User-Agent": self._next_user_agent(), "Accept": "*/*"},
                 )
+                require_http_request(req)
                 with opener.open(req, timeout=5):
                     pass
                 logger.debug("Covert decoy: %s", target)

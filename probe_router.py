@@ -3,6 +3,7 @@
 # or distribution is strictly prohibited. See LICENSE for terms.
 """Probe: direct passwordrecovered.cgi + SOAP auth with Basic on every call."""
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 import http.cookiejar
 import ssl
@@ -39,6 +40,7 @@ def do(url, data=None, headers=None):
         for k, v in headers.items():
             req.add_header(k, v)
     try:
+        require_http_request(req)
         with opener.open(req, timeout=15) as resp:
             return resp.read().decode("utf-8", errors="replace"), resp.status
     except urllib.error.HTTPError as e:
@@ -59,6 +61,7 @@ def soap(action, service, body_xml):
     req.add_header("SOAPAction", f"urn:NETGEAR-ROUTER:service:{service}#{action}")
     req.add_header("Authorization", f"Basic {creds}")
     try:
+        require_http_request(req)
         with opener.open(req, timeout=15) as resp:
             return resp.read().decode("utf-8", errors="replace"), resp.status
     except urllib.error.HTTPError as e:
@@ -192,6 +195,7 @@ def do(url, data=None):
     if data:
         req.add_header("Content-Type", "application/x-www-form-urlencoded")
     try:
+        require_http_request(req)
         with opener.open(req, timeout=15) as resp:
             return resp.read().decode("utf-8", errors="replace"), resp.status
     except urllib.error.HTTPError as e:

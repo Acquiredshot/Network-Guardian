@@ -23,16 +23,22 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from network_guardian.ai.langgraph_reasoner import (
-    NetworkGuardianState,
-    _should_re_reason,
-    build_reasoner_graph,
-    ingest_node,
-    plan_node,
-    reason_about_intent,
-    reason_node,
-    summarize_node,
-)
+try:
+    from network_guardian.ai.langgraph_reasoner import (
+        NetworkGuardianState,
+        _should_re_reason,
+        build_reasoner_graph,
+        ingest_node,
+        plan_node,
+        reason_about_intent,
+        reason_node,
+        summarize_node,
+    )
+except ImportError:
+    pytest.skip(
+        "AI extra not installed (pip install -e '.[ai]')",
+        allow_module_level=True,
+    )
 
 
 # ---------------------------------------------------------------------------

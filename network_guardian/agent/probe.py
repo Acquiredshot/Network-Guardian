@@ -41,6 +41,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
@@ -345,6 +346,7 @@ def authenticate_agent(base_url: str, fleet_key: str,
         },
     )
     try:
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
     except urllib.error.HTTPError as e:
@@ -1181,6 +1183,7 @@ def register_with_base(base_url: str, agent_key: str, identity: AgentIdentity) -
         headers=headers,
     )
     try:
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
             if body.get("ok"):

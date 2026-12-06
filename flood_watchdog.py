@@ -34,6 +34,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from network_guardian.utils.http import require_http_request
 from collections import defaultdict
 from datetime import datetime, timezone
 
@@ -119,6 +120,7 @@ def _notify_dashboard(source_ip: str, reason: str, port: int) -> bool:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=3) as resp:
             return resp.status == 200
     except Exception:

@@ -25,6 +25,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from network_guardian.utils.http import require_http_request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -247,6 +248,7 @@ class WolfpakClient:
             hdrs["Cookie"] = f"ng_session={self._session['token']}"
         req = urllib.request.Request(url, headers=hdrs, method="GET")
         try:
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 raw = resp.read().decode()
                 return True, json.loads(raw) if raw.strip() else {}
@@ -268,6 +270,7 @@ class WolfpakClient:
             hdrs["Cookie"] = f"ng_session={self._session['token']}"
         req = urllib.request.Request(url, data=body, headers=hdrs, method="POST")
         try:
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 raw = resp.read().decode()
                 return True, json.loads(raw) if raw.strip() else {}

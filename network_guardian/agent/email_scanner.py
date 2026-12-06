@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import tempfile
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.parse
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -248,6 +249,7 @@ Respond with this exact JSON structure:
     )
 
     try:
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read())
         text = data["choices"][0]["message"]["content"].strip()

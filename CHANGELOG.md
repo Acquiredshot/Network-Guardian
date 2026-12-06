@@ -33,11 +33,16 @@ See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for full details.
 ### Changed (follow-up)
 - Lint cleanup: ruff findings 2,256 → 0 (unused imports/variables, `except: pass` → debug-logged handlers, bare `except`, `zip(strict=)`, `raise … from`); no behavior changes. See docs/MITIGATIONS.md §2b.
 
+### Added (finish-up)
+- Declared `aiohttp>=3.11,<4` (needed by the Event Fabric intake server) and `pip-audit` as a dev extra; regenerated `requirements.lock` with hashes for Python 3.11.
+- `network_guardian.utils.http` http/https scheme allow-list, applied to every operator-supplied `urlopen` / `opener.open` target.
+- GitHub Actions workflow (`.github/workflows/ci.yml`): on push/PR, Python 3.11 runs ruff, the main test suite, the NSEP suite, and pip-audit.
+
 ### Dependencies
-- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0; `requirements.lock` regenerated for Python 3.11 with hashes.
+- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0, aiohttp (new, 3.14.5); `requirements.lock` regenerated for Python 3.11 with hashes.
 
 ### Tests
-- 774 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
+- 797 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
 
 ---
 

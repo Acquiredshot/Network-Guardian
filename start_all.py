@@ -23,6 +23,7 @@ import logging
 import os
 import platform
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 from pathlib import Path
 
@@ -62,6 +63,7 @@ def _start_component(base_dir: Path, script_name: str, log_name: str) -> subproc
 def _is_dashboard_reachable(url: str = "http://127.0.0.1:8080/") -> bool:
     """Return True when dashboard is already serving requests."""
     try:
+        require_http_request(url)
         with urllib.request.urlopen(url, timeout=2) as response:
             return 200 <= response.status < 500
     except urllib.error.HTTPError as e:

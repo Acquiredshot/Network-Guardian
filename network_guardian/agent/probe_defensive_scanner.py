@@ -37,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 
 if TYPE_CHECKING:
@@ -279,6 +280,7 @@ class ProbeDefensiveScanner:
         """Synchronous HTTP request."""
         try:
             req = urllib.request.Request(url)
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 return response.code, response.read().decode("utf-8", errors="ignore")
         except urllib.error.HTTPError as e:
