@@ -80,8 +80,9 @@ psycopg 3.3.9, beautifulsoup4 4.15.0, pyyaml 6.0.4, langchain-core/langgraph 1.x
 were already at the latest version allowed by — and equal to — current releases.
 
 ### Held back
-* `setuptools` build requirement stays `<76`: changing the build backend pin is
-  out of scope for a health pass and not needed for any fix.
+* ~~`setuptools` `<76`~~ — lifted. CI pip-audit flagged setuptools 79.0.1
+  (PYSEC-2026-3447 / GHSA-xmj3-9gf7-h52w, fixed in 84.1.0). Pin is now
+  `>=84.1,<86`.
 * `PyQt5` (optional desktop UI) left as-is; PyQt6 is a breaking API migration.
 * NSEP service requirements use unpinned/lower-bound specs and resolve to
   current releases; left unchanged (its 88 tests pass on current versions).

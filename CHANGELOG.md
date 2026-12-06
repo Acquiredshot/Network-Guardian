@@ -39,7 +39,7 @@ See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for full details.
 - GitHub Actions workflow (`.github/workflows/ci.yml`): on push/PR, Python 3.11 runs ruff, the main test suite, the NSEP suite, and pip-audit.
 
 ### Dependencies
-- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0, aiohttp (new, 3.14.5); `requirements.lock` regenerated for Python 3.11 with hashes.
+- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0, aiohttp (new, 3.14.5); setuptools build pin `<76` → `>=84.1,<86` (PYSEC-2026-3447 / GHSA-xmj3-9gf7-h52w); `requirements.lock` regenerated for Python 3.11 with hashes.
 
 ### Tests
 - 797 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.

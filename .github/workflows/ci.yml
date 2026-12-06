@@ -50,4 +50,8 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider
 
       - name: pip-audit
-        run: pip-audit --skip-editable
+        run: |
+          # The runner's default setuptools (79.x) is flagged by PYSEC-2026-3447 /
+          # GHSA-xmj3-9gf7-h52w; audit against a patched release.
+          python -m pip install -U "setuptools>=84.1,<86"
+          pip-audit --skip-editable

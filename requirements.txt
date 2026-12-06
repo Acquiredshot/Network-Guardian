@@ -3,7 +3,7 @@ psutil>=7.0,<8
 watchdog>=6.0,<8
 rich>=13.7,<16
 reportlab>=4.0,<6
-setuptools>=68.0,<76
+setuptools>=84.1,<86
 wheel
 requests>=2.32,<3
 beautifulsoup4>=4.12,<5
