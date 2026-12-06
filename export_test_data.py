@@ -19,12 +19,11 @@ Extracts and analyzes data collected during test runs:
 """
 
 import json
-import sys
 from pathlib import Path
 from collections import defaultdict
 from datetime import datetime
 import csv
-from typing import Any, Optional
+from typing import Optional
 
 
 class DataExporter:
@@ -153,7 +152,7 @@ class DataExporter:
             "top_attacking_ips": defaultdict(int),
         }
 
-        for corr_id, corr_data in self.correlations.items():
+        for _corr_id, corr_data in self.correlations.items():
             if isinstance(corr_data, dict):
                 score = corr_data.get("correlation_score", 0)
                 if score >= 0.75:
@@ -301,7 +300,7 @@ class DataExporter:
             "by_ip": defaultdict(list),
         }
 
-        for svc_key, svc_data in self.discoveries.items():
+        for _svc_key, svc_data in self.discoveries.items():
             if isinstance(svc_data, dict):
                 svc_type = svc_data.get("service_type", "unknown")
                 ip = svc_data.get("ip")
@@ -353,7 +352,7 @@ class DataExporter:
 
         vulnerabilities = []
 
-        for scan_id, scan_data in self.scan_results.items():
+        for _scan_id, scan_data in self.scan_results.items():
             if isinstance(scan_data, dict):
                 if scan_data.get("is_vulnerable"):
                     stats["vulnerabilities_found"] += 1

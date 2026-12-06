@@ -72,7 +72,7 @@ def build_usb_package(base_url: str, fleet_key: str, output_dir: str = "dist/usb
             dest = out / dest_name
             dest.write_text(content)
             if dest_name.endswith(".sh"):
-                os.chmod(dest, 0o755)
+                os.chmod(dest, 0o755)  # noqa: S103
 
     # Create a README on the USB
     readme = f"""
@@ -119,13 +119,13 @@ Built: {__import__('datetime').datetime.now().strftime('%Y-%m-%d %H:%M')}
     (out / "README.txt").write_text(readme)
 
     print(f"\n  USB deployment package built: {out}/")
-    print(f"  Contents:")
+    print("  Contents:")
     for f in sorted(out.iterdir()):
         size = f.stat().st_size
         print(f"    {f.name:20s}  ({size:,} bytes)")
     print(f"\n  Copy the '{out.name}/' folder contents to a USB drive.")
-    print(f"  Employee runs setup.sh (Mac/Linux) or setup.bat (Windows).")
-    print(f"  Wolfpak credentials required on first launch.\n")
+    print("  Employee runs setup.sh (Mac/Linux) or setup.bat (Windows).")
+    print("  Wolfpak credentials required on first launch.\n")
     return out
 
 
@@ -227,7 +227,7 @@ main()
     if exe_path.exists():
         size_mb = exe_path.stat().st_size / (1024 * 1024)
         print(f"\n  SUCCESS: {exe_path} ({size_mb:.1f} MB)")
-        print(f"\n  Copy to USB and run:")
+        print("\n  Copy to USB and run:")
         if fleet_key:
             print(f"    ./{agent_name}")
         else:

@@ -14,14 +14,13 @@ Uses historical task outcome data and current system state to:
 from __future__ import annotations
 
 import logging
-import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from network_guardian.automator import TaskResult, TaskStatus
+    from network_guardian.automator import TaskResult
     from network_guardian.models.network import Finding
 
 logger = logging.getLogger("network_guardian.ai.smart_automation")
@@ -96,7 +95,6 @@ class SmartAutomation:
 
     def learn_from_history(self, history: list[TaskResult]) -> dict[str, TaskProfile]:
         """Process task execution history to build task profiles."""
-        from network_guardian.automator import TaskStatus
 
         grouped: dict[str, list[TaskResult]] = defaultdict(list)
         for result in history:

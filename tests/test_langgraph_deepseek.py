@@ -17,25 +17,28 @@ without network access or a real Hermes API key.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
-from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
-import pytest_asyncio
 
-from network_guardian.ai.langgraph_reasoner import (
-    NetworkGuardianState,
-    _should_re_reason,
-    build_reasoner_graph,
-    ingest_node,
-    plan_node,
-    reason_about_intent,
-    reason_node,
-    summarize_node,
-)
+try:
+    from network_guardian.ai.langgraph_reasoner import (
+        NetworkGuardianState,
+        _should_re_reason,
+        build_reasoner_graph,
+        ingest_node,
+        plan_node,
+        reason_about_intent,
+        reason_node,
+        summarize_node,
+    )
+except ImportError:
+    pytest.skip(
+        "AI extra not installed (pip install -e '.[ai]')",
+        allow_module_level=True,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -478,7 +481,6 @@ class TestTriageAgentLangGraphIntegration:
 
         # Manually set all required attrs
         from network_guardian.agent.triage_agent import SystemState
-        from collections import deque
         agent._state = SystemState()
         agent.engine = engine
         agent._history = []

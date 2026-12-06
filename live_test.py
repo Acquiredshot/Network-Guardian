@@ -12,10 +12,8 @@ from __future__ import annotations
 
 import asyncio
 import gc
-import sys
 import time
 import tracemalloc
-from contextlib import suppress
 
 # ---------------------------------------------------------------------------
 # 1. PERFORMANCE — startup, memory, CPU, teardown
@@ -64,19 +62,19 @@ async def test_performance():
 
     # --- AI training pipeline benchmark ---
     t0 = time.perf_counter()
-    report = engine.training.run_full_anomaly_pipeline()
+    _report = engine.training.run_full_anomaly_pipeline()
     anomaly_train_ms = (time.perf_counter() - t0) * 1000
     print(f"  Anomaly training pipeline: {anomaly_train_ms:>8.1f} ms")
 
     t0 = time.perf_counter()
-    report2 = engine.training.run_full_forecast_pipeline()
+    _report2 = engine.training.run_full_forecast_pipeline()
     forecast_train_ms = (time.perf_counter() - t0) * 1000
     print(f"  Forecast training pipeline:{forecast_train_ms:>8.1f} ms")
 
     # --- Dataset generation speed ---
-    from network_guardian.ai.datasets import NetworkTrafficGenerator, MetricTimeSeriesGenerator
+    from network_guardian.ai.datasets import NetworkTrafficGenerator
     t0 = time.perf_counter()
-    ds_traffic = NetworkTrafficGenerator().generate(n_normal=4000, n_anomaly=400, n_attack=300, n_scan=300)
+    _ds_traffic = NetworkTrafficGenerator().generate(n_normal=4000, n_anomaly=400, n_attack=300, n_scan=300)
     ds_time = (time.perf_counter() - t0) * 1000
     print(f"  Generate 5000 samples:     {ds_time:>8.1f} ms")
 
@@ -144,13 +142,12 @@ async def test_accuracy():
     print("=" * 60)
 
     from network_guardian.config import Config
-    from network_guardian.core.engine import Engine
     from network_guardian.core.events import EventBus
     from network_guardian.ai.anomaly import IsolationForest, OneClassSVM, EnsembleDetector
     from network_guardian.ai.forecasting import ARIMAForecaster, HoltWintersForecaster
     from network_guardian.ai.audit_analyzer import NetworkAuditAnalyzer
     from network_guardian.ai.smart_automation import SmartAutomation
-    from network_guardian.ai.datasets import NetworkTrafficGenerator, compute_statistics
+    from network_guardian.ai.datasets import NetworkTrafficGenerator
     from network_guardian.models.network import Host, HostStatus, Finding, Severity
 
     results = {}
@@ -169,7 +166,7 @@ async def test_accuracy():
         det = Detector()
         det.fit(train_matrix)
         tp = fp = tn = fn = 0
-        for features, label in zip(test_matrix, test_labels):
+        for features, label in zip(test_matrix, test_labels, strict=False):
             score = det.score(features)
             predicted_anomaly = score.is_anomaly
             actual_anomaly = label != "normal"
@@ -193,7 +190,7 @@ async def test_accuracy():
     ens = EnsembleDetector(detectors=[IsolationForest(), OneClassSVM()])
     ens.fit(train_matrix)
     tp = fp = tn = fn = 0
-    for features, label in zip(test_matrix, test_labels):
+    for features, label in zip(test_matrix, test_labels, strict=False):
         score = ens.score(features)
         predicted_anomaly = score.is_anomaly
         actual_anomaly = label != "normal"
@@ -229,9 +226,9 @@ async def test_accuracy():
         result = fc.predict(len(test_vals))
         predicted = [fp.value for fp in result.points]
         # Mean Absolute Error
-        mae = sum(abs(p - a) for p, a in zip(predicted, test_vals)) / len(test_vals)
+        mae = sum(abs(p - a) for p, a in zip(predicted, test_vals, strict=False)) / len(test_vals)
         # RMSE
-        rmse = (sum((p - a) ** 2 for p, a in zip(predicted, test_vals)) / len(test_vals)) ** 0.5
+        rmse = (sum((p - a) ** 2 for p, a in zip(predicted, test_vals, strict=False)) / len(test_vals)) ** 0.5
         mean_val = sum(abs(v) for v in test_vals) / len(test_vals) if test_vals else 1
         mape = mae / mean_val * 100 if mean_val else 0
         print(f"    {name:<20} MAE={mae:.4f}  RMSE={rmse:.4f}  MAPE={mape:.1f}%")
@@ -347,7 +344,8 @@ async def test_usability():
 
         # --- Status command ---
         print("\n  [Status Command]")
-        import io, contextlib
+        import io
+        import contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             cli._show_status()
@@ -535,12 +533,12 @@ async def test_security():
             print(f"    NLP handles '{inp[:30]}...' safely: ✓ (action={intent.action})")
         except Exception as exc:
             print(f"    NLP crash on '{inp[:30]}...': ✗ ({exc})")
-            issues.append(f"NLP crashes on malicious input")
+            issues.append("NLP crashes on malicious input")
 
     # --- Auditor doesn't pass raw input to shell ---
     print("\n  [Auditor — no shell injection]")
     from network_guardian.auditor import Auditor
-    auditor = Auditor(config, event_bus)
+    _auditor = Auditor(config, event_bus)
     # _scan_host is a stub, so safe, but verify no subprocess with shell=True
     import inspect
     src = inspect.getsource(Auditor)
@@ -551,7 +549,7 @@ async def test_security():
 
     # --- Sensors: PingSensor uses subprocess_exec, not shell ---
     print("\n  [Sensors — subprocess safety]")
-    from network_guardian.sensors import PingSensor, PortScanner
+    from network_guardian.sensors import PingSensor
     ping_src = inspect.getsource(PingSensor)
     has_shell_true = "shell=True" in ping_src
     print(f"    PingSensor uses shell=True: {'✗ DANGEROUS' if has_shell_true else '✓ Safe'}")
@@ -593,7 +591,7 @@ async def main():
     t_total = time.perf_counter()
 
     await test_performance()
-    accuracy_results = await test_accuracy()
+    _accuracy_results = await test_accuracy()
     await test_usability()
     security_issues = await test_security()
 

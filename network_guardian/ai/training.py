@@ -18,7 +18,6 @@ from __future__ import annotations
 import logging
 import math
 import time
-from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TYPE_CHECKING
@@ -26,8 +25,8 @@ from typing import Any, TYPE_CHECKING
 from network_guardian.ai.datasets import DataLabel, Dataset, normalise_features
 
 if TYPE_CHECKING:
-    from network_guardian.ai.anomaly import AnomalyDetector, AnomalyScore
-    from network_guardian.ai.forecasting import Forecaster, ForecastResult
+    from network_guardian.ai.anomaly import AnomalyDetector
+    from network_guardian.ai.forecasting import Forecaster
 
 logger = logging.getLogger("network_guardian.ai.training")
 
@@ -239,14 +238,14 @@ class TrainingPipeline:
 
         # Compute MAE and RMSE against actual tail
         predicted = [pt.value for pt in result.points]
-        errors = [abs(a - p) for a, p in zip(actual_tail, predicted)]
-        sq_errors = [(a - p) ** 2 for a, p in zip(actual_tail, predicted)]
+        errors = [abs(a - p) for a, p in zip(actual_tail, predicted, strict=False)]
+        sq_errors = [(a - p) ** 2 for a, p in zip(actual_tail, predicted, strict=False)]
         mae = sum(errors) / len(errors) if errors else 0.0
         rmse = math.sqrt(sum(sq_errors) / len(sq_errors)) if sq_errors else 0.0
 
         # Coverage: what fraction of actuals fall within confidence intervals?
         coverage = sum(
-            1 for a, pt in zip(actual_tail, result.points)
+            1 for a, pt in zip(actual_tail, result.points, strict=False)
             if pt.lower <= a <= pt.upper
         ) / len(actual_tail) if actual_tail else 0.0
 

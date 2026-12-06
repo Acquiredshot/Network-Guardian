@@ -67,7 +67,11 @@ def post_event(url: str, envelope: CrossAppEnvelope) -> dict[str, Any] | None:
             url,
             json=envelope.to_dict(),
             timeout=10,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                **({"X-Event-Fabric-Token": os.environ["NG_EVENT_FABRIC_TOKEN"].strip()}
+                   if os.environ.get("NG_EVENT_FABRIC_TOKEN", "").strip() else {}),
+            },
         )
         data = resp.json()
         if resp.status_code == 200 and data.get("ok"):
@@ -170,6 +174,7 @@ def observe_network_fallback() -> dict[str, Any]:
                 laddr = f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else ""
                 raddr = f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else ""
             except Exception:
+                logger.debug("Ignored non-fatal error in observe_network_fallback()", exc_info=True)
                 continue
             connections.append({
                 "proto": "tcp",

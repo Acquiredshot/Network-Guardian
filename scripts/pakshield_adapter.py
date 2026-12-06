@@ -68,7 +68,11 @@ def post_event(url: str, envelope: CrossAppEnvelope) -> dict[str, Any] | None:
             url,
             json=envelope.to_dict(),
             timeout=10,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                **({"X-Event-Fabric-Token": os.environ["NG_EVENT_FABRIC_TOKEN"].strip()}
+                   if os.environ.get("NG_EVENT_FABRIC_TOKEN", "").strip() else {}),
+            },
         )
         data = resp.json()
         if resp.status_code == 200 and data.get("ok"):
@@ -248,7 +252,7 @@ def export_all(url: str, db_path: str, since_ms: int = 0) -> dict[str, int]:
     Returns dict of event_type -> count pushed.
     """
     counts: dict[str, int] = {}
-    host = os.path.basename(db_path)
+    _host = os.path.basename(db_path)
 
     # 1. Risk events
     rows = fetch_rows(

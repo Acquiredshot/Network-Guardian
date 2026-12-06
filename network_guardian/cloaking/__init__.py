@@ -32,6 +32,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from network_guardian.utils.http import require_http_request
 from base64 import b64encode
 from collections import deque
 from dataclasses import dataclass, field
@@ -879,7 +880,7 @@ class WiFiScanner:
             # Try separate-line format: line has IP only, next line has MAC
             ip_only = re.match(r"^(\d+\.\d+\.\d+\.\d+)\s*$", line)
             if ip_only:
-                current_ip = ip_only.group(1)
+                _current_ip = ip_only.group(1)
                 # Next line should contain the MAC — handled by the loop's
                 # same-line check on the following iteration. We set a flag.
                 continue
@@ -1151,6 +1152,7 @@ class RouterAdmin:
                     f"{base}{probe['probe']}",
                     headers={"Authorization": self._config.auth_header},
                 )
+                require_http_request(req)
                 with urllib.request.urlopen(req, timeout=5) as resp:
                     body = resp.read().decode("utf-8", errors="replace")
                     if probe["identify"] in body:
@@ -1233,6 +1235,7 @@ class RouterAdmin:
                 data=data,
                 headers={"Content-Type": "application/json"},
             )
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=10) as resp:
                 result = json.loads(resp.read().decode())
                 session = result.get("result", [None, {}])
@@ -1257,6 +1260,7 @@ class RouterAdmin:
                 data=data,
                 headers={"Content-Type": "application/json"},
             )
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=10) as resp:
                 return json.loads(resp.read().decode())
         except (urllib.error.URLError, OSError, ValueError):
@@ -1267,7 +1271,7 @@ class RouterAdmin:
         if not token:
             return {"success": False, "error": "OpenWrt authentication failed"}
         # Set hidden=1 on wireless interfaces
-        result = self._openwrt_uci_call("set", {
+        _result = self._openwrt_uci_call("set", {
             "config": "wireless",
             "type": "wifi-iface",
             "values": {"hidden": "1"},
@@ -1325,6 +1329,7 @@ class RouterAdmin:
             method="POST",
         )
         try:
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 return resp.read().decode("utf-8", errors="replace")
         except (urllib.error.URLError, OSError) as exc:
@@ -1363,6 +1368,7 @@ class RouterAdmin:
             method="POST",
         )
         try:
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=15) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
                 # Extract SessionID from response
@@ -1373,7 +1379,7 @@ class RouterAdmin:
                     return True
                 # Even without a session token, auth may have succeeded
                 if resp.status < 400:
-                    self._session_token = "authenticated"
+                    self._session_token = "authenticated"  # noqa: S105
                     return True
         except (urllib.error.URLError, OSError) as exc:
             logger.warning("Nighthawk login failed: %s", exc)
@@ -1444,6 +1450,7 @@ class RouterAdmin:
                     "Content-Type": "application/x-www-form-urlencoded",
                 },
             )
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=10):
                 pass
             return {"success": True, "message": "SSID broadcast disabled (DD-WRT)",
@@ -1464,6 +1471,7 @@ class RouterAdmin:
                     "Content-Type": "application/x-www-form-urlencoded",
                 },
             )
+            require_http_request(req)
             with urllib.request.urlopen(req, timeout=10):
                 pass
             return {"success": True, "message": "SSID broadcast enabled (DD-WRT)",
@@ -1499,6 +1507,7 @@ class RouterAdmin:
                         "Content-Type": "application/x-www-form-urlencoded",
                     },
                 )
+                require_http_request(req)
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     if resp.status < 400:
                         return {
@@ -1540,6 +1549,7 @@ class RouterAdmin:
                         "Content-Type": "application/x-www-form-urlencoded",
                     },
                 )
+                require_http_request(req)
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     if resp.status < 400:
                         return {

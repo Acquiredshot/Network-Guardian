@@ -50,9 +50,9 @@ def run_persistent_probe():
             "--base", base_url,
             "--key", agent_key,
             "--interval", str(interval),
-            "--username", "admin",
-            "--password", "<password>",
         ]
+        # Credentials are inherited from the environment (NG_PROBE_USERNAME /
+        # NG_PROBE_PASSWORD) or the cached auth token — never on the command line.
 
         try:
             subprocess.run(cmd, cwd=str(probe_dir), env=env)

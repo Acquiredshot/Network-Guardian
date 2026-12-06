@@ -10,7 +10,6 @@ AI engine, NLP engine, sensors, dashboard, and plugins.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import TYPE_CHECKING
 
@@ -22,7 +21,6 @@ if TYPE_CHECKING:
     from network_guardian.agent.flood_guard import FloodGuardAgent
     from network_guardian.agent.smart_firewall_agent import SmartFirewallAgent
     from network_guardian.agent.web_browsing_agent import SafeWebBrowsingAgent
-    from network_guardian.agent.probe import ProbeAgent
     from network_guardian.agent.probe_firewall_bridge import ProbeFirewallBridge
     from network_guardian.agent.payload_harvester import PayloadHarvester
     from network_guardian.agent.probe_defensive_scanner import ProbeDefensiveScanner

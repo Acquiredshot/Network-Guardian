@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
+from network_guardian.utils.http import require_http_request
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +56,7 @@ def check_secret_safety() -> None:
 
 def check_health(base_url: str) -> None:
     for path, expected in (("/api/health", 200), ("/api/readiness", 200)):
+        require_http_request(f"{base_url}{path}")
         with urlopen(f"{base_url}{path}", timeout=5) as response:
             if response.status != expected:
                 raise RuntimeError(f"{path} returned HTTP {response.status}")

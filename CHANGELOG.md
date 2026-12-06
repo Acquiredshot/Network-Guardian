@@ -4,6 +4,48 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v56] — 2026-12-06 — Health check
+
+See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for full details.
+
+### Security
+- Removed hardcoded router admin password and serial from `soap_probe.py` / `soap_probe2.py` (now env vars). Rotate the old password.
+- Event Fabric intake and security-graph summary now require `NG_EVENT_FABRIC_TOKEN` (or loopback-only when unset); summary no longer leaks DB path / exception text.
+- Login redirect `next` parameter sanitised (header injection / open redirect).
+- SafeWebBrowsingAgent: every redirect hop re-checked by the SSRF guard; guard covers 0.0.0.0, IPv4-mapped IPv6, multicast, reserved, `.localhost`/`.internal`; no DNS in list-only mode.
+- `fetch_patches.py` verifies TLS by default (`NG_TLS_CA_BUNDLE`, `NG_INSECURE_TLS=1`).
+- Untracked committed runtime logs containing local usernames/paths.
+
+### Fixed
+- `/api/wifi/scan` never worked (un-awaited coroutine); now awaited, POST only.
+- `jarvis_ear.py` SyntaxError on Python 3.11.
+- `jarvis_gui.py` NameError in voice-init error path.
+- Removed broken `fix_dashboard.py` one-off script.
+- Web-browsing tests made hermetic (no host DNS dependency).
+
+### Added (follow-up)
+- `ng-probe` / `ng-sentinel`: `NG_PROBE_PASSWORD` / `NG_PROBE_USERNAME`, `--password-stdin`, `--password-file`; `--password` deprecated (warns). Launcher scripts no longer pass a placeholder password.
+- `tests/test_lint_clean.py`; explicit ruff ruleset + per-file ignores in `pyproject.toml`.
+
+### Security (follow-up)
+- `/api/wifi/scan` now requires the `X-Requested-With: XMLHttpRequest` CSRF header like other state-changing POSTs.
+
+### Changed (follow-up)
+- Lint cleanup: ruff findings 2,256 → 0 (unused imports/variables, `except: pass` → debug-logged handlers, bare `except`, `zip(strict=)`, `raise … from`); no behavior changes. See docs/MITIGATIONS.md §2b.
+
+### Added (finish-up)
+- Declared `aiohttp>=3.11,<4` (needed by the Event Fabric intake server) and `pip-audit` as a dev extra; regenerated `requirements.lock` with hashes for Python 3.11.
+- `network_guardian.utils.http` http/https scheme allow-list, applied to every operator-supplied `urlopen` / `opener.open` target.
+- GitHub Actions workflow (`.github/workflows/ci.yml`): on push/PR, Python 3.11 runs ruff, the main test suite, the NSEP suite, and pip-audit.
+
+### Dependencies
+- psutil 6.1.1 → 7.2.2, watchdog 6.0.0 → 7.1.1, reportlab 4.5.1 → 5.1.3, pytest 8.4.2 → 9.2.0 (PYSEC-2026-1845), pytest-asyncio 0.26.0 → 1.5.0, aiohttp (new, 3.14.5); setuptools build pin `<76` → `>=84.1,<86` (PYSEC-2026-3447 / GHSA-xmj3-9gf7-h52w); `requirements.lock` regenerated for Python 3.11 with hashes.
+
+### Tests
+- 797 passed (was 719 passed / 4 failed); NSEP 88 passed; pip-audit clean.
+
+---
+
 ## [v55] — 2026-09-26
 
 ### Added — Wolf-Pak Platform Roadmap: Phase 1 Scaffolding

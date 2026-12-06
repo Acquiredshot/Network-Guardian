@@ -253,7 +253,7 @@ class TelemetryAggregator:
                     None,
                 )
                 order  = f"ORDER BY {ts_col} DESC" if ts_col else ""
-                cursor.execute(f"SELECT * FROM {target} {order} LIMIT ?;", (limit,))
+                cursor.execute(f"SELECT * FROM {target} {order} LIMIT ?;", (limit,))  # noqa: S608
                 results = [dict(row) for row in cursor.fetchall()]
         except sqlite3.Error as exc:
             raise RuntimeError(f"injection_history.db query error: {exc}") from exc

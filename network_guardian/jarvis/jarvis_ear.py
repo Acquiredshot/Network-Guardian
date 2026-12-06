@@ -27,7 +27,6 @@ import argparse
 import logging
 import os
 import queue
-import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -546,7 +545,8 @@ def _run_ear_diagnostics(cfg: EarConfig) -> None:
 
     backend.calibrate(cfg.calibration_secs)
 
-    print(f"\nWake-word  : {'\"' + cfg.wake_word + '\"' if cfg.wake_word_enabled else 'DISABLED'}")
+    wake_label = f'"{cfg.wake_word}"' if cfg.wake_word_enabled else "DISABLED"
+    print(f"\nWake-word  : {wake_label}")
     print(f"Language   : {cfg.language}")
     print(f"Backend    : {type(backend).__name__}")
 

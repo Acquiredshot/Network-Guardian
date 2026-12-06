@@ -7,21 +7,17 @@ Also test EmailScanner v2 integration.
 from __future__ import annotations
 
 import asyncio
-import json
 import tempfile
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from unittest.mock import MagicMock, AsyncMock, patch
 
 import pytest
 
 from network_guardian.agent.smart_firewall_agent import (
-    SmartFirewallAgent, InjectionDetection, InjectionType, InjectionRule,
+    SmartFirewallAgent, InjectionDetection, InjectionType,
 )
 from network_guardian.core.events import Event, EventBus
-from network_guardian.ids import IntrusionDetectionSystem, Alert, ThreatCategory
-from network_guardian.ips import IntrusionPreventionSystem, BlockReason
+from network_guardian.ids import Alert, ThreatCategory
 from network_guardian.models.network import Severity
 from network_guardian.config import Config
 
@@ -107,7 +103,7 @@ async def test_fix1_publish_uses_event_not_dict(agent: SmartFirewallAgent, event
         )
         await agent._pending.put(det)
 
-    report = await agent.run_cycle()
+    _report = await agent.run_cycle()
 
     # Verify the event was published as Event, not raw dict
     assert len(received_events) > 0, "Event should have been published"
@@ -244,7 +240,7 @@ def test_fix4_confidence_aggregation():
 
     sql_det = sql_dets[0]
     # Multiple rules hit, so confidence should be aggregated (higher than single rule)
-    assert sql_det.confidence > 0.90, f"Aggregated confidence should exceed single-rule confidence"
+    assert sql_det.confidence > 0.90, "Aggregated confidence should exceed single-rule confidence"
     # The rule label should indicate multiple rules matched
     assert "+" in sql_det.rule_name or sql_det.confidence >= 0.93, \
         f"Rule name or confidence should reflect multiple hits; got {sql_det.rule_name}, {sql_det.confidence}"
@@ -303,7 +299,7 @@ async def test_integration_full_cycle(agent: SmartFirewallAgent, event_bus: Even
 
 def test_email_scanner_config():
     """EmailScanner v2: config class exists and resolves spam folders."""
-    from network_guardian.agent.email_scanner import EmailScanConfig, _SPAM_FOLDER_PRESETS
+    from network_guardian.agent.email_scanner import EmailScanConfig
 
     cfg = EmailScanConfig(
         imap_host="imap.gmail.com",

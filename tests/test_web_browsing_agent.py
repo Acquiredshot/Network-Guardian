@@ -6,8 +6,6 @@ Tests for network_guardian.agent.web_browsing_agent
 from __future__ import annotations
 
 import json
-import re
-import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -17,7 +15,6 @@ from network_guardian.agent.web_browsing_agent import (
     SafeWebBrowsingAgent,
     ThreatSignal,
     UrlCategory,
-    UrlVerdict,
     _combined_confidence,
     _domain_in_list,
     _extract_hostname,
@@ -25,6 +22,29 @@ from network_guardian.agent.web_browsing_agent import (
     _threat_score,
     _verdict_category,
 )
+
+
+# ---------------------------------------------------------------------------
+# Hermetic DNS: tests must not depend on the host resolver (sandboxed CI and
+# some corporate DNS return 198.18.x.x / RFC1918 answers for every name, which
+# the SSRF guard correctly refuses).  Every non-literal name resolves to a
+# documentation-public address unless a test overrides it.
+# ---------------------------------------------------------------------------
+
+_PUBLIC_TEST_IP = "93.184.216.34"
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_dns(monkeypatch):
+    import socket as _socket
+
+    def fake_getaddrinfo(host, *args, **kwargs):
+        return [(_socket.AF_INET, _socket.SOCK_STREAM, 6, "", (_PUBLIC_TEST_IP, 0))]
+
+    monkeypatch.setattr(
+        "network_guardian.agent.web_browsing_agent.socket.getaddrinfo",
+        fake_getaddrinfo,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -496,3 +516,69 @@ class TestUrlVerdictSerialization:
         for s in d["signals"]:
             assert isinstance(s, dict)
             assert "name" in s and "severity" in s
+
+
+# ---------------------------------------------------------------------------
+# Security: SSRF guard hardening (health-check 2026-12)
+# ---------------------------------------------------------------------------
+
+class TestSsrfGuardHardening:
+    @pytest.mark.parametrize("host", [
+        "0.0.0.0", "::", "169.254.169.254", "::ffff:127.0.0.1",
+        "::ffff:10.0.0.1", "224.0.0.1", "240.0.0.1", "[::1]",
+        "localhost.", "foo.localhost", "metadata.internal", "",
+    ])
+    def test_non_public_literals_refused(self, host):
+        assert _is_private_address(host)
+
+    def test_public_literal_allowed(self):
+        assert not _is_private_address("1.1.1.1")
+
+    def test_dns_answer_private_is_refused(self, monkeypatch):
+        import socket as _socket
+        monkeypatch.setattr(
+            "network_guardian.agent.web_browsing_agent.socket.getaddrinfo",
+            lambda *a, **k: [(_socket.AF_INET, _socket.SOCK_STREAM, 6, "", ("10.1.2.3", 0))],
+        )
+        assert _is_private_address("rebind.example.org")
+
+    def test_list_only_mode_does_no_dns(self, tmp_path, monkeypatch):
+        def boom(*a, **k):
+            raise AssertionError("DNS lookup performed in list-only mode")
+        monkeypatch.setattr(
+            "network_guardian.agent.web_browsing_agent.socket.getaddrinfo", boom)
+        agent = make_agent(tmp_path, fetch_content=False)
+        v = agent.check_url("https://some-unknown-site.org/")
+        assert v.category == UrlCategory.SAFE
+
+    def test_list_only_mode_still_refuses_literal_private(self, tmp_path):
+        agent = make_agent(tmp_path, fetch_content=False)
+        v = agent.check_url("http://169.254.169.254/latest/meta-data/")
+        assert v.category == UrlCategory.SKIPPED
+
+    def test_redirect_to_internal_address_is_refused(self, tmp_path):
+        agent = make_agent(tmp_path, fetch_content=True)
+        redirect = MagicMock()
+        redirect.is_redirect = True
+        redirect.headers = {"Location": "http://127.0.0.1:8080/admin"}
+        with patch("network_guardian.agent.web_browsing_agent.requests.Session") as S:
+            S.return_value.get.return_value = redirect
+            signals, error = agent._fetch_and_analyze("https://public.example.org/")
+        assert error and "SSRF" in error
+        assert signals[0].name == "ssrf_redirect"
+        # Only the first hop was requested; the internal target never was.
+        assert S.return_value.get.call_count == 1
+
+    def test_redirect_to_public_address_is_followed(self, tmp_path):
+        agent = make_agent(tmp_path, fetch_content=True)
+        redirect = MagicMock()
+        redirect.is_redirect = True
+        redirect.headers = {"Location": "/landing"}
+        final = MagicMock()
+        final.is_redirect = False
+        final.iter_content.return_value = [b"<html><body>hello</body></html>"]
+        with patch("network_guardian.agent.web_browsing_agent.requests.Session") as S:
+            S.return_value.get.side_effect = [redirect, final]
+            signals, error = agent._fetch_and_analyze("https://public.example.org/")
+        assert error is None
+        assert S.return_value.get.call_args_list[1].args[0] == "https://public.example.org/landing"

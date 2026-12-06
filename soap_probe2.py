@@ -3,13 +3,24 @@
 # or distribution is strictly prohibited. See LICENSE for terms.
 #!/usr/bin/env python3
 """Final SOAP probe - XSRF token + web login chain."""
-import urllib3, requests, re
+import os
+import sys
+
+import urllib3
+import requests
+import re
 urllib3.disable_warnings()
 
-GW = "https://192.168.1.1"
-AUTH = ("admin", "Family10130120")
+# Credentials are NEVER hardcoded (previous revisions leaked a real router
+# password).  Supply them via environment variables before running.
+GW = os.environ.get("NG_ROUTER_URL", "https://192.168.1.1")
+_ROUTER_USER = os.environ.get("NG_ROUTER_USER", "admin")
+_ROUTER_PASSWORD = os.environ.get("NG_ROUTER_PASSWORD", "")
+if not _ROUTER_PASSWORD:
+    sys.exit("Set NG_ROUTER_PASSWORD (and optionally NG_ROUTER_USER / NG_ROUTER_URL)")
+AUTH = (_ROUTER_USER, _ROUTER_PASSWORD)
 SOAP_URL = GW + "/soap/server_sa/"
-SERIAL = "6YN3477TD0A60"
+SERIAL = os.environ.get("NG_ROUTER_SERIAL", "")
 
 ENVELOPE = (
     '<?xml version="1.0" encoding="utf-8" ?>'
@@ -135,7 +146,7 @@ if m_action:
             # Show what we got
             print(f"  body={r_serial.text[:500]}")
     else:
-        print(f"  No answer1 field in response")
+        print("  No answer1 field in response")
         print(f"  body={r_serial.text[:500]}")
 else:
     print("  NO TOKEN FOUND in page")
@@ -153,7 +164,7 @@ for proto in ["http", "https"]:
         data = ENVELOPE.format(body=body)
         h = {"SOAPAction": "urn:NETGEAR-ROUTER:service:ParentalControl:1#Authenticate",
              "Content-Type": "text/xml; charset=utf-8"}
-        r = requests.post(url, data=data, headers=h, auth=AUTH, verify=False, timeout=5)
+        r = requests.post(url, data=data, headers=h, auth=AUTH, verify=False, timeout=5)  # noqa: S501
         print(f"  {proto}:5000 → code={r.status_code}, rc={get_rc(r.text)}")
     except Exception as e:
         print(f"  {proto}:5000 → {type(e).__name__}: {e}")

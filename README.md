@@ -122,6 +122,12 @@ HERMES_API_KEY=sk-<key> python -m network_guardian.jarvis.jarvis_core
 export NG_BASE=https://YOUR-DASHBOARD-URL
 export NG_KEY=YOUR_FLEET_KEY
 python -m network_guardian.agent.probe --tor --stealth
+
+# Operator login for the probe (keep the password OUT of the process list):
+export NG_PROBE_USERNAME=alice
+export NG_PROBE_PASSWORD='...'            # or: --password-stdin / --password-file PATH
+#   (omit everything to be prompted interactively; the old --password flag still works
+#    but is deprecated and prints a warning)
 ```
 
 Push events from Mask and Pakshield into the Event Fabric:
@@ -145,6 +151,31 @@ pytest tests/ -v
 - Root/admin for network scanning (ping, Nmap)
 - `reportlab` (PDF reports), `psutil` (malware scan), `watchdog` (ransomware monitor) — installed via `pip install -e .`
 - Optional: `pyyaml`, `langgraph` + `langchain-openai` + `langchain-core` (Hermes triage), `PyQt5` (desktop app)
+
+## Security Mitigations
+
+See [docs/MITIGATIONS.md](docs/MITIGATIONS.md) for the latest security fixes, mitigations and dependency changes.
+
+## Environment variables and breaking changes
+
+Full list and context: [docs/MITIGATIONS.md](docs/MITIGATIONS.md) (sections 5–6).
+
+**Action required — rotate the router admin password.** A previous revision of `soap_probe.py` / `soap_probe2.py` hardcoded a real router password and serial number. Those values have been removed from the current tree and the scripts now read `NG_ROUTER_URL`, `NG_ROUTER_USER`, `NG_ROUTER_PASSWORD` and `NG_ROUTER_SERIAL` from the environment, but the old secret is still in git history on this public repository. Change the password on the router. Rewriting git history was not done (it would need a force-push).
+
+**Breaking change — Event Fabric token.** `/api/event-fabric/intake` and `/api/security-graph/summary` used to be open. They now require `NG_EVENT_FABRIC_TOKEN` (send it as `X-Event-Fabric-Token` or `Authorization: Bearer <token>`). If the token is not set, only requests from the same machine are accepted. If MASK or PakShield run on another host, set the token on both sides or their events will be rejected.
+
+Other variables:
+
+- `NG_TLS_CA_BUNDLE` / `NG_INSECURE_TLS=1` — TLS settings for `fetch_patches.py` (verification is on by default).
+- `NG_PROBE_PASSWORD` / `NG_PROBE_USERNAME` — operator login for `ng-probe` and `ng-sentinel` (preferred over the deprecated `--password` flag, which is visible in the process list). You can also use `--password-stdin` or `--password-file PATH`.
+- `NG_BASE` / `NG_KEY` — probe base URL and fleet key (preferred over `--base` / `--key`).
+- `NG_BOOTSTRAP_ADMIN_PASSWORD` — first-run dashboard admin password.
+- `JWT_SECRET` — enables SaaS mode.
+- `NSEP_DASHBOARD_URL` / `NETWORK_GUARDIAN_DASHBOARD_URL` — reciprocal dashboard links.
+
+CI runs ruff, the main tests, the NSEP tests and pip-audit on Python 3.11 (`.github/workflows/ci.yml`).
+
+## Secret Hygiene
 
 ## Secret Hygiene
 

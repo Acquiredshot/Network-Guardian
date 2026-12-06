@@ -185,27 +185,57 @@ def _extract_hostname(url: str) -> str | None:
         return None
 
 
-def _is_private_address(hostname: str) -> bool:
-    """Return True if *hostname* resolves to a private/loopback/link-local IP.
+def _ip_is_non_public(addr: "ipaddress.IPv4Address | ipaddress.IPv6Address") -> bool:
+    """Return True if *addr* must never be fetched (SSRF guard).
+
+    Covers private, loopback, link-local, multicast, reserved and unspecified
+    (``0.0.0.0`` / ``::``) ranges, and unwraps IPv4-mapped / 6to4 IPv6
+    addresses so ``::ffff:127.0.0.1`` cannot bypass the check.
+    """
+    if isinstance(addr, ipaddress.IPv6Address):
+        mapped = addr.ipv4_mapped or addr.sixtofour
+        if mapped is not None and _ip_is_non_public(mapped):
+            return True
+    return (
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_reserved
+        or addr.is_unspecified
+    )
+
+
+def _is_private_address(hostname: str, resolve: bool = True) -> bool:
+    """Return True if *hostname* is (or resolves to) a non-public IP.
 
     Prevents SSRF attacks where an attacker supplies an internal address.
+    When *resolve* is False only literal IPs and local names are checked
+    (no DNS lookup is performed).
     """
+    hostname = hostname.strip().rstrip(".").strip("[]").lower()
+    if not hostname:
+        return True
     # Explicit loopback / local names
-    if hostname in ("localhost", "localdomain") or hostname.endswith(".local"):
+    if (
+        hostname in ("localhost", "localdomain")
+        or hostname.endswith((".local", ".localhost", ".internal"))
+    ):
         return True
     try:
-        addr = ipaddress.ip_address(hostname)
-        return addr.is_private or addr.is_loopback or addr.is_link_local
+        return _ip_is_non_public(ipaddress.ip_address(hostname))
     except ValueError:
         pass
-    # Resolve and check
+    if not resolve:
+        return False
+    # Resolve and check every returned address
     try:
         infos = socket.getaddrinfo(hostname, None, socket.AF_UNSPEC,
                                    socket.SOCK_STREAM)
         for _fam, _typ, _proto, _cname, sockaddr in infos:
             try:
-                addr = ipaddress.ip_address(sockaddr[0])
-                if addr.is_private or addr.is_loopback or addr.is_link_local:
+                ip_text = str(sockaddr[0]).split("%", 1)[0]  # drop IPv6 scope id
+                if _ip_is_non_public(ipaddress.ip_address(ip_text)):
                     return True
             except ValueError:
                 continue
@@ -390,7 +420,10 @@ class SafeWebBrowsingAgent:
             return v
 
         # -- REASON — SSRF guard -------------------------------------------
-        if _is_private_address(hostname):
+        # DNS is only resolved when we are actually going to fetch content;
+        # list-only mode (fetch_content=False) performs no network I/O.
+        will_fetch = self.fetch_content and _REQUESTS_AVAILABLE
+        if _is_private_address(hostname, resolve=will_fetch):
             return self._make_verdict(
                 verdict_id, url, hostname,
                 UrlCategory.SKIPPED, [], start,
@@ -401,7 +434,7 @@ class SafeWebBrowsingAgent:
         signals: list[ThreatSignal] = []
         error: str | None = None
 
-        if self.fetch_content and _REQUESTS_AVAILABLE:
+        if will_fetch:
             signals, error = self._fetch_and_analyze(url)
         elif not _REQUESTS_AVAILABLE:
             error = "requests/beautifulsoup4 not installed; list-only mode"
@@ -547,20 +580,41 @@ class SafeWebBrowsingAgent:
         try:
             session = requests.Session()
             session.max_redirects = _MAX_REDIRECTS
-            resp = session.get(
-                url,
-                timeout=self._timeout,
-                headers=_REQUEST_HEADERS,
-                allow_redirects=True,
-                stream=True,          # stream so we can cap size
-                verify=True,          # enforce SSL verification
-            )
+            # Follow redirects manually so every hop passes the SSRF guard;
+            # an external page must not be able to bounce us to an internal
+            # address (e.g. 169.254.169.254 or 127.0.0.1).
+            current = url
+            for _hop in range(_MAX_REDIRECTS + 1):
+                resp = session.get(
+                    current,
+                    timeout=self._timeout,
+                    headers=_REQUEST_HEADERS,
+                    allow_redirects=False,
+                    stream=True,          # stream so we can cap size
+                    verify=True,          # enforce SSL verification
+                )
+                if not resp.is_redirect:
+                    break
+                location = resp.headers.get("Location", "")
+                resp.close()
+                nxt = urllib.parse.urljoin(current, location)
+                nxt_parsed = urllib.parse.urlparse(nxt)
+                nxt_host = nxt_parsed.hostname or ""
+                if nxt_parsed.scheme not in ("http", "https") or _is_private_address(nxt_host):
+                    return [ThreatSignal("ssrf_redirect", "high", 0.80,
+                                         nxt[:120])], \
+                           "Redirect to non-public or non-HTTP target refused (SSRF guard)"
+                current = nxt
+            else:
+                raise requests.exceptions.TooManyRedirects(
+                    f"Exceeded {_MAX_REDIRECTS} redirects")
             # Read up to _MAX_CONTENT_BYTES
             content = b""
             for chunk in resp.iter_content(chunk_size=8192):
                 content += chunk
                 if len(content) >= _MAX_CONTENT_BYTES:
                     break
+            resp.close()
 
             # Parse with lxml (fastest) or fall back to html.parser
             try:

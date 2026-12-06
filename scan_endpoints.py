@@ -2,6 +2,7 @@
 # Proprietary and confidential. Unauthorized use, reproduction,
 # or distribution is strictly prohibited. See LICENSE for terms.
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 import json
 import os
@@ -18,6 +19,7 @@ req = urllib.request.Request(
         "X-Requested-With": "XMLHttpRequest",
     }
 )
+require_http_request(req)
 resp = urllib.request.urlopen(req)
 cookie = resp.headers.get("Set-Cookie", "").split(";")[0]
 print(f"AUTH: {resp.status} | Cookie: {cookie}\n")
@@ -54,6 +56,7 @@ fail_count = 0
 for path in ENDPOINTS:
     try:
         r = urllib.request.Request(BASE + path, headers={"Cookie": cookie})
+        require_http_request(r)
         res = urllib.request.urlopen(r)
         body = res.read()
         print(f"  200 PASS  {path}  ({len(body)}b)")

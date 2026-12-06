@@ -1,9 +1,7 @@
 """Tests for password_manager.py — vault and team integration."""
 
 import json
-import pytest
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from password_manager import (
     PasswordManager,

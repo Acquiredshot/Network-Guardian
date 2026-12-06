@@ -18,14 +18,20 @@ Default URL: http://127.0.0.1:8080/api/event-fabric/intake
 from __future__ import annotations
 
 import argparse
-import json
 import logging
+import os
 import sys
 import time
 from datetime import datetime, timezone
 from typing import Any
 
 import requests
+
+
+def _fabric_headers() -> dict[str, str]:
+    """Event Fabric auth header (required when the dashboard sets NG_EVENT_FABRIC_TOKEN)."""
+    token = os.environ.get("NG_EVENT_FABRIC_TOKEN", "").strip()
+    return {"X-Event-Fabric-Token": token} if token else {}
 
 logging.basicConfig(
     level=logging.INFO,
@@ -45,7 +51,7 @@ def now_ms() -> int:
 def post_intake(url: str, envelope: dict[str, Any]) -> dict[str, Any] | None:
     """POST a single CrossAppEnvelope to the NG intake endpoint."""
     try:
-        resp = requests.post(url, json=envelope, timeout=10)
+        resp = requests.post(url, json=envelope, timeout=10, headers=_fabric_headers())
         data = resp.json()
         if resp.status_code == 200 and data.get("ok"):
             logger.info("  OK row=%s nodes=%s", data.get("row_id"), data.get("graph_nodes"))

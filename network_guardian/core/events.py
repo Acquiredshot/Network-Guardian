@@ -300,7 +300,7 @@ class EventStorage:
 
         where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
         rows = conn.execute(
-            f"SELECT * FROM envelopes {where} ORDER BY stored_at DESC LIMIT ?",
+            f"SELECT * FROM envelopes {where} ORDER BY stored_at DESC LIMIT ?",  # noqa: S608
             params + [limit],
         ).fetchall()
         conn.close()

@@ -184,8 +184,8 @@ class ARIMAForecaster(Forecaster):
 
         # Compute residuals
         self._residuals = []
-        for yi, xi in zip(y, X):
-            pred = sum(c * v for c, v in zip(coeffs, xi))
+        for yi, xi in zip(y, X, strict=False):
+            pred = sum(c * v for c, v in zip(coeffs, xi, strict=False))
             self._residuals.append(yi - pred)
 
         self._residual_std = _compute_std(self._residuals)
@@ -280,7 +280,7 @@ class SeasonalDecomposer(Forecaster):
             self._seasonal[idx] += val
             counts[idx] += 1
         self._seasonal = [
-            s / c if c > 0 else 0.0 for s, c in zip(self._seasonal, counts)
+            s / c if c > 0 else 0.0 for s, c in zip(self._seasonal, counts, strict=False)
         ]
         # Normalize seasonal to sum to zero
         s_mean = sum(self._seasonal) / self.period

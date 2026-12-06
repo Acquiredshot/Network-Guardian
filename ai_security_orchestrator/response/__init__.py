@@ -23,8 +23,8 @@ class ResponseActionType(Enum):
     ISOLATE_HOST = "isolate_host"
     BLOCK_IP = "block_ip"
     TERMINATE_PROCESS = "terminate_process"
-    REVOKE_TOKEN = "revoke_token"
-    FORCE_PASSWORD_RESET = "force_password_reset"
+    REVOKE_TOKEN = "revoke_token"  # noqa: S105
+    FORCE_PASSWORD_RESET = "force_password_reset"  # noqa: S105
     QUARANTINE_FILE = "quarantine_file"
     ALERT_ONLY = "alert_only"
 

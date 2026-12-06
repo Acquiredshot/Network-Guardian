@@ -18,6 +18,8 @@ it grows smarter with every network it encounters.
 
 from __future__ import annotations
 
+from network_guardian.utils.http import require_http_request
+
 import asyncio
 import json
 import logging
@@ -137,7 +139,7 @@ def _get_gateway() -> str:
             if "via" in parts:
                 return parts[parts.index("via") + 1]
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _get_gateway()", exc_info=True)
     return "unknown"
 
 
@@ -149,6 +151,7 @@ def _get_public_ip() -> str:
             "https://api.ipify.org",
             headers={"User-Agent": "NetworkGuardian/1.0"},
         )
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=5) as resp:
             return resp.read().decode().strip()
     except Exception:
@@ -177,7 +180,7 @@ def _get_dns_servers() -> list[str]:
                         if ip not in servers:
                             servers.append(ip)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _get_dns_servers()", exc_info=True)
     return servers[:4]
 
 
@@ -193,16 +196,16 @@ def _get_current_ssid() -> str:
             for iface in data.get("SPAirPortDataType", []):
                 for info in iface.get("spairport_airport_interfaces", []):
                     current = info.get("spairport_current_network_information", {})
-                    for key, net in current.items():
+                    for _key, net in current.items():
                         if isinstance(net, dict) and "_name" in net:
                             return net["_name"]
                         elif isinstance(net, dict):
                             # Some macOS versions nest differently
-                            for sub_key, sub_val in net.items():
+                            for _sub_key, sub_val in net.items():
                                 if isinstance(sub_val, dict) and "_name" in sub_val:
                                     return sub_val["_name"]
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _get_current_ssid()", exc_info=True)
     # Fallback: try networksetup
     try:
         if platform.system() == "Darwin":
@@ -214,7 +217,7 @@ def _get_current_ssid() -> str:
             if ":" in out:
                 return out.split(":", 1)[1].strip()
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _get_current_ssid()", exc_info=True)
     return "unknown"
 
 
@@ -230,7 +233,7 @@ def _get_interface() -> str:
                 if "interface" in line.lower():
                     return line.split(":")[-1].strip()
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _get_interface()", exc_info=True)
     return "unknown"
 
 
@@ -247,7 +250,7 @@ def _ping_latency(host: str, count: int = 3) -> float:
         if m:
             return round(float(m.group(1)), 2)
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _ping_latency()", exc_info=True)
     return -1.0
 
 

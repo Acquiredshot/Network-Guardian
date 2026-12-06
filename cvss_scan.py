@@ -39,16 +39,13 @@ Methodology:
 
 from __future__ import annotations
 
-import ast
 import math
-import os
 import re
 import sys
 import textwrap
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 
 # ============================================================================
@@ -803,7 +800,7 @@ def scan_race_conditions(src: str, lines: list[str], rel: str) -> None:
                 )
 
     # Shared mutable state without locks
-    for i, line in enumerate(lines, 1):
+    for _i, line in enumerate(lines, 1):
         if re.search(r'self\._\w+\s*=\s*\[\]|self\._\w+\s*=\s*\{\}', line):
             if "async" in src[:src.find(line)] and "Lock" not in src:
                 pass  # Only flag if there are concurrent access patterns
@@ -904,7 +901,7 @@ def scan_network_specific(src: str, lines: list[str], rel: str) -> None:
             )
 
     # Unbounded data collection  
-    for i, line in enumerate(lines, 1):
+    for _i, line in enumerate(lines, 1):
         if re.search(r'maxlen=500', line) or re.search(r'\[-200:\]', line):
             pass  # These are bounded — good
 
@@ -1091,7 +1088,7 @@ def print_report() -> None:
         for line in textwrap.wrap(f.description, width=68):
             print(f"    {line}")
         if f.code_snippet:
-            print(f"\n    Code:")
+            print("\n    Code:")
             for line in f.code_snippet.split("\n"):
                 print(f"    {line}")
         print(f"\n    {BOLD}Remediation:{RESET}")

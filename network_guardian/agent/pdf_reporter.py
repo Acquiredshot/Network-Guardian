@@ -12,7 +12,6 @@ threat inventory, actions taken, and recommendations.
 from __future__ import annotations
 
 import logging
-import os
 import textwrap
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,12 +84,12 @@ def build_report_pdf(
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import cm
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
+    from reportlab.lib.enums import TA_LEFT, TA_CENTER
     from reportlab.platypus import (
         SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
         HRFlowable, KeepTogether,
     )
-    from reportlab.lib.colors import Color, white, black
+    from reportlab.lib.colors import white
 
     # -- Output path --------------------------------------------------------
     if output_path is None:
@@ -111,7 +110,7 @@ def build_report_pdf(
     brand_blue   = _rl_colour(_BRAND_BLUE)
     brand_green  = _rl_colour(_BRAND_GREEN)
     brand_red    = _rl_colour(_BRAND_RED)
-    brand_yellow = _rl_colour(_BRAND_YELLOW)
+    _brand_yellow = _rl_colour(_BRAND_YELLOW)
     brand_grey   = _rl_colour(_BRAND_GREY)
 
     styles = getSampleStyleSheet()
@@ -129,9 +128,9 @@ def build_report_pdf(
                             fontName="Helvetica", leading=13)
     S_BODY_SMALL  = _style("NG_BodySm",     fontSize=8,  textColor=brand_dark,
                             fontName="Helvetica", leading=11)
-    S_MONO        = _style("NG_Mono",       fontSize=8,  textColor=brand_dark,
+    _S_MONO        = _style("NG_Mono",       fontSize=8,  textColor=brand_dark,
                             fontName="Courier", leading=11)
-    S_MONO_BOLD   = _style("NG_MonoBold",   fontSize=8,  textColor=brand_dark,
+    _S_MONO_BOLD   = _style("NG_MonoBold",   fontSize=8,  textColor=brand_dark,
                             fontName="Courier-Bold", leading=11)
     S_LABEL       = _style("NG_Label",      fontSize=8,  textColor=brand_grey,
                             fontName="Helvetica-Bold")
@@ -197,7 +196,7 @@ def build_report_pdf(
     risk_colour = _sev_colour(risk_level)
 
     banner_data = [[
-        Paragraph(f"NETWORK GUARDIAN", S_TITLE),
+        Paragraph("NETWORK GUARDIAN", S_TITLE),
         Paragraph(
             f"<b>{report_type.upper()} THREAT REPORT</b><br/>"
             f"Report ID: {report_id}<br/>{date_str}",

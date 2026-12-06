@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import math
 import pytest
-import pytest_asyncio
 from datetime import datetime, timedelta, timezone
 
 from network_guardian.ai.anomaly import (
@@ -181,7 +180,7 @@ class TestSeasonalDecomposer:
     """Tests for Prophet-style seasonal decomposition."""
 
     def _seasonal_series(self, n: int = 120, period: int = 12) -> list[float]:
-        import random, math
+        import random
         rng = random.Random(3)
         return [
             10 + 0.1 * i + 5 * math.sin(2 * math.pi * i / period) + rng.gauss(0, 0.5)
@@ -211,7 +210,7 @@ class TestHoltWinters:
     """Tests for Holt-Winters exponential smoothing."""
 
     def _series(self, n: int = 96, period: int = 12) -> list[float]:
-        import random, math
+        import random
         rng = random.Random(5)
         return [
             50 + 0.2 * i + 10 * math.sin(2 * math.pi * i / period) + rng.gauss(0, 1)
@@ -414,7 +413,7 @@ class TestAIEngineIntegration:
 
     @pytest.mark.asyncio
     async def test_forecast_seasonal(self, engine):
-        import random, math
+        import random
         rng = random.Random(2)
         series = [10 + 3 * math.sin(2 * math.pi * i / 24) + rng.gauss(0, 0.3) for i in range(100)]
         result = await engine.forecast(series, steps=10, method="seasonal", period=24)

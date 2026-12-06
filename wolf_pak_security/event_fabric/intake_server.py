@@ -11,20 +11,17 @@ Run:
 
 from __future__ import annotations
 
-import asyncio
-import json
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any
 
 from aiohttp import web
 
-from network_guardian.config import Config
 
-from wolf_pak_security.events import DetectionEvent, DetectionBatch, IntelEvent, AuditEvent
+from wolf_pak_security.events import DetectionEvent, IntelEvent, AuditEvent
 from wolf_pak_security.event_fabric.core import EventBus, EventEnvelope, EventStorage
-from wolf_pak_security.security_graph.core import GraphEntity, GraphRelationship, SecurityGraph
+from wolf_pak_security.security_graph.core import SecurityGraph
 
 logger = logging.getLogger("wolf_pak_security.event_fabric.intake")
 

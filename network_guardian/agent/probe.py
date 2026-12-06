@@ -37,26 +37,22 @@ import re
 import secrets
 import shutil
 import socket
-import struct
 import subprocess
 import sys
 import time
 import urllib.request
+from network_guardian.utils.http import require_http_request
 import urllib.error
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from network_guardian.core.events import EventBus
-    from network_guardian.agent.probe_firewall_bridge import ProbeFirewallBridge
-    from network_guardian.agent.payload_harvester import PayloadHarvester
-    from network_guardian.agent.probe_attack_correlator import ProbeAttackCorrelator
-    from network_guardian.agent.probe_defensive_scanner import ProbeDefensiveScanner
+    pass
 
 from network_guardian.agent.covert_comms import CovertComms, build_comms
-from network_guardian.agent.threat_analyzer import ProbeThrottleAnalyzer, ThreatAlert
+from network_guardian.agent.threat_analyzer import ProbeThrottleAnalyzer
 
 logger = logging.getLogger("ng-probe")
 
@@ -111,7 +107,7 @@ def _netstat_connections() -> list[tuple[str, int]]:
                 if port_s.isdigit():
                     conns.append((ip, int(port_s)))
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _netstat_connections()", exc_info=True)
     return conns
 
 
@@ -350,6 +346,7 @@ def authenticate_agent(base_url: str, fleet_key: str,
         },
     )
     try:
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
     except urllib.error.HTTPError as e:
@@ -581,7 +578,7 @@ def _scan_macos() -> list[dict[str, Any]]:
         if not networks:
             items = data.get("SPAirPortDataType", [])
             for item in items:
-                for iface_key, iface_data in item.items():
+                for _iface_key, iface_data in item.items():
                     if not isinstance(iface_data, dict):
                         continue
                     other = iface_data.get("spairport_airport_other_local_wireless_networks", [])
@@ -943,7 +940,7 @@ def _send_os_notification(title: str, message: str) -> None:
             subprocess.run(["powershell", "-Command", ps],
                            capture_output=True, timeout=10)
     except Exception:
-        pass  # Notifications are best-effort
+        logger.debug("Ignored non-fatal error in _send_os_notification()", exc_info=True)
 
 
 def _emit_threat_banners(alerts: list[dict]) -> None:
@@ -957,7 +954,7 @@ def _emit_threat_banners(alerts: list[dict]) -> None:
     # Console banners
     sep = "=" * 70
     print(f"\n{_ANSI['red']}{sep}")
-    print(f"  ⚠  NETWORK GUARDIAN — THREAT DETECTION REPORT")
+    print("  ⚠  NETWORK GUARDIAN — THREAT DETECTION REPORT")
     print(f"{sep}{_ANSI['reset']}")
 
     for a in critical:
@@ -1076,7 +1073,7 @@ async def build_report(identity: AgentIdentity, do_discovery: bool = True,
             react_inst = _get_react_agent()
             _patch_cfg = getattr(react_inst, "_patch_config", {})
         except Exception:
-            pass
+            logger.debug("Ignored non-fatal error in build_report()", exc_info=True)
         flood_guard = _ProbeFloodGuard(config=_patch_cfg)
         flood_alerts = flood_guard.scan()
         # Count total connections from netstat (re-use the already-run data via a fresh call;
@@ -1186,6 +1183,7 @@ def register_with_base(base_url: str, agent_key: str, identity: AgentIdentity) -
         headers=headers,
     )
     try:
+        require_http_request(req)
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
             if body.get("ok"):
@@ -1293,7 +1291,7 @@ def _install_macos(base_url: str, key: str, interval: int) -> None:
                        capture_output=True, text=True)
     if r.returncode == 0:
         print(f"  [OK] Installed macOS LaunchAgent: {plist_path}")
-        print(f"       Agent will auto-start on login and stay running.")
+        print("       Agent will auto-start on login and stay running.")
         print(f"       Logs: {log_dir}/")
     else:
         print(f"  [ERROR] Failed to load LaunchAgent: {r.stderr}")
@@ -1304,7 +1302,7 @@ def _uninstall_macos() -> None:
     if plist_path.exists():
         subprocess.run(["launchctl", "unload", str(plist_path)], capture_output=True)
         plist_path.unlink()
-        print(f"  [OK] Removed macOS LaunchAgent")
+        print("  [OK] Removed macOS LaunchAgent")
     else:
         print("  No LaunchAgent found.")
 
@@ -1312,7 +1310,7 @@ def _uninstall_macos() -> None:
 def _install_windows(base_url: str, key: str, interval: int) -> None:
     """Install a Windows scheduled task (auto-start on login)."""
     cmd = _get_probe_cmd(base_url, key, interval)
-    cmd_str = " ".join(f'"{c}"' if " " in c else c for c in cmd)
+    _cmd_str = " ".join(f'"{c}"' if " " in c else c for c in cmd)
 
     # Use Task Scheduler
     task_xml = f"""<?xml version="1.0" encoding="UTF-16"?>
@@ -1355,13 +1353,13 @@ def _install_windows(base_url: str, key: str, interval: int) -> None:
 
     if r.returncode == 0:
         print(f"  [OK] Installed Windows scheduled task: {_SERVICE_NAME}")
-        print(f"       Agent will auto-start on login.")
+        print("       Agent will auto-start on login.")
         # Also start it now
         subprocess.run(["schtasks", "/Run", "/TN", _SERVICE_NAME],
                        capture_output=True)
     else:
         print(f"  [ERROR] Failed to create task: {r.stderr}")
-        print(f"  Try running as Administrator.")
+        print("  Try running as Administrator.")
 
 
 def _uninstall_windows() -> None:
@@ -1372,7 +1370,7 @@ def _uninstall_windows() -> None:
     if r.returncode == 0:
         print(f"  [OK] Removed Windows scheduled task: {_SERVICE_NAME}")
     else:
-        print(f"  No scheduled task found or access denied.")
+        print("  No scheduled task found or access denied.")
 
 
 def _install_linux(base_url: str, key: str, interval: int) -> None:
@@ -1403,8 +1401,8 @@ WantedBy=default.target
     r = subprocess.run(["systemctl", "--user", "enable", "--now", "ng-probe.service"],
                        capture_output=True, text=True)
     if r.returncode == 0:
-        print(f"  [OK] Installed Linux systemd user service: ng-probe.service")
-        print(f"       Agent will auto-start on login and stay running.")
+        print("  [OK] Installed Linux systemd user service: ng-probe.service")
+        print("       Agent will auto-start on login and stay running.")
     else:
         print(f"  [ERROR] systemctl failed: {r.stderr}")
 
@@ -1416,9 +1414,9 @@ def _uninstall_linux() -> None:
     service_path.unlink(missing_ok=True)
     subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
     if r.returncode == 0:
-        print(f"  [OK] Removed Linux systemd service")
+        print("  [OK] Removed Linux systemd service")
     else:
-        print(f"  No service found or not running.")
+        print("  No service found or not running.")
 
 
 def install_service(base_url: str, key: str, interval: int = 60) -> None:
@@ -1453,6 +1451,89 @@ def uninstall_service() -> None:
 # CLI
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Operator credential handling (keeps passwords out of the process list)
+# ---------------------------------------------------------------------------
+
+def add_credential_args(parser: argparse.ArgumentParser) -> None:
+    """Register --username and the password options shared by ng-probe / ng-sentinel."""
+    parser.add_argument(
+        "--username", "-u",
+        help="Wolfpak username (or NG_PROBE_USERNAME env var, or prompted interactively)",
+    )
+    parser.add_argument(
+        "--password", "-p",
+        help="DEPRECATED — visible in the process list. Use NG_PROBE_PASSWORD, "
+             "--password-stdin, --password-file or the interactive prompt instead.",
+    )
+    parser.add_argument(
+        "--password-stdin", action="store_true",
+        help="Read the Wolfpak password from the first line of standard input",
+    )
+    parser.add_argument(
+        "--password-file", metavar="PATH",
+        help="Read the Wolfpak password from the first line of PATH "
+             "(should be readable only by you, e.g. chmod 600)",
+    )
+
+
+def _scrub_argv_value(flags: tuple[str, ...]) -> None:
+    """Best-effort: blank the value of *flags* in this process's sys.argv."""
+    argv = sys.argv
+    for i, tok in enumerate(argv):
+        if tok in flags and i + 1 < len(argv):
+            argv[i + 1] = "[REDACTED]"
+        else:
+            for f in flags:
+                if f.startswith("--") and tok.startswith(f + "="):
+                    argv[i] = f + "=[REDACTED]"
+
+
+def resolve_credentials(args: argparse.Namespace) -> tuple[str | None, str | None]:
+    """Return ``(username, password)`` from the safest source available.
+
+    Password precedence: ``--password-stdin`` > ``--password-file`` >
+    ``NG_PROBE_PASSWORD`` > deprecated ``--password``.  ``None`` means "prompt
+    interactively" (handled by :func:`authenticate_agent`).
+    """
+    username = (os.environ.get("NG_PROBE_USERNAME", "").strip()
+                or getattr(args, "username", None))
+    password: str | None = None
+
+    if getattr(args, "password_stdin", False):
+        password = sys.stdin.readline().rstrip("\r\n") or None
+        if password is None:
+            print("ERROR: --password-stdin given but no password was received on stdin.",
+                  file=sys.stderr)
+            sys.exit(1)
+    elif getattr(args, "password_file", None):
+        path = Path(args.password_file).expanduser()
+        try:
+            if os.name == "posix" and path.stat().st_mode & 0o077:
+                logger.warning(
+                    "Password file %s is accessible by other users — run: chmod 600 %s",
+                    path, path)
+            with open(path, encoding="utf-8") as fh:
+                password = fh.readline().rstrip("\r\n") or None
+        except OSError as exc:
+            print(f"ERROR: cannot read --password-file: {exc}", file=sys.stderr)
+            sys.exit(1)
+        if password is None:
+            print("ERROR: --password-file is empty.", file=sys.stderr)
+            sys.exit(1)
+    elif os.environ.get("NG_PROBE_PASSWORD", ""):
+        password = os.environ["NG_PROBE_PASSWORD"].rstrip("\r\n")
+    elif getattr(args, "password", None):
+        password = args.password
+        print("WARNING: --password is deprecated: command-line arguments are visible to "
+              "other users via the process list. Use NG_PROBE_PASSWORD, --password-stdin, "
+              "--password-file, or omit it to be prompted.", file=sys.stderr)
+
+    # Never leave a command-line password in this process's argv.
+    _scrub_argv_value(("--password", "-p"))
+    return username, password
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="ng-probe",
@@ -1471,8 +1552,7 @@ def main():
     parser.add_argument("--once", action="store_true",
                         help="Run once and exit (don't loop)")
     parser.add_argument("--verbose", "-v", action="store_true")
-    parser.add_argument("--username", "-u", help="Wolfpak username (or prompted interactively)")
-    parser.add_argument("--password", "-p", help="Wolfpak password (or prompted interactively)")
+    add_credential_args(parser)
     parser.add_argument("--deauth", action="store_true",
                         help="Remove stored Wolfpak auth token and exit")
     parser.add_argument("--install", action="store_true",
@@ -1547,9 +1627,10 @@ def main():
                 _channel, cs["jitter"], cs["decoys"])
 
     # Wolfpak authentication gate
+    username, password = resolve_credentials(args)
     auth_info = authenticate_agent(base_url, agent_key,
-                                    username=args.username,
-                                    password=args.password)
+                                    username=username,
+                                    password=password)
     logger.info("Operator: %s | Role: %s", auth_info.get("operator"), auth_info.get("role"))
 
     if args.once:

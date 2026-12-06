@@ -79,7 +79,7 @@ class AssetDiscovery:
 
         assets: list[Asset] = []
         now = time.time()
-        for i, result in enumerate(results):
+        for _i, result in enumerate(results):
             if isinstance(result, Exception):
                 continue
             if result is not None:

@@ -17,6 +17,7 @@ with a proper reverse proxy (nginx / caddy).
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import secrets
@@ -27,7 +28,7 @@ from html import escape
 from typing import Any, TYPE_CHECKING
 from urllib.parse import urljoin, urlsplit
 
-from network_guardian.core.events import Event, EventBus
+from network_guardian.core.events import Event
 from network_guardian.interface._controls import inject_controls
 from network_guardian.interface._security import (
     TeamStore, create_session_token, verify_session_token,
@@ -568,6 +569,18 @@ def _serialise(obj: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
+
+def _safe_next(path: str) -> str:
+    """Return *path* safe for a ``Location: /login?next=`` header.
+
+    Strips CR/LF and other control characters (header injection) and refuses
+    scheme-relative or absolute targets (open redirect).
+    """
+    cleaned = "".join(ch for ch in path if ch.isprintable() and ch not in "\r\n")
+    if not cleaned.startswith("/") or cleaned.startswith("//") or "\\" in cleaned:
+        return "/"
+    return cleaned
+
 class Dashboard:
     """Lightweight async HTTP dashboard.
 
@@ -797,9 +810,9 @@ class Dashboard:
                 # CSRF: require custom header (blocks cross-origin form posts)
                 # Exempt Event Fabric intake (external apps: MASK, PakShield)
                 # Also exempt security-graph summary for external monitoring
-                # WiFi scanning uses a simple browser fetch without the XMLHttpRequest header,
-                # so allow that route to keep the live dashboard working.
-                if path != "/api/wifi/scan" and not path.startswith("/api/event-fabric/") \
+                # /api/wifi/scan is state-changing too, so it requires the header like
+                # every other POST (the dashboard's fetch() now sends it).
+                if not path.startswith("/api/event-fabric/") \
                    and not path.startswith("/api/security-graph/") \
                    and headers.get("x-requested-with") != "XMLHttpRequest":
                     writer.write(self._http_response(403, _CONTENT_TEXT, "Forbidden").encode())
@@ -846,7 +859,7 @@ class Dashboard:
                 else:
                     writer.write(self._http_response(
                         302, _CONTENT_TEXT, "Redirecting",
-                        extra_headers=f"Location: /login?next={path}\r\n").encode())
+                        extra_headers=f"Location: /login?next={_safe_next(path)}\r\n").encode())
                 await writer.drain()
                 logger.warning("Unauthenticated request from %s: %s %s", client_ip, method, path)
                 return
@@ -879,6 +892,13 @@ class Dashboard:
                 response = self._fleet_register(body, headers)
             elif path == "/api/fleet/auth":
                 response = self._fleet_auth(body, headers)
+            elif path.startswith(tuple(_EVENT_FABRIC_PATHS)) \
+                    and not self._event_fabric_authorized(headers, client_ip):
+                logger.warning("Rejected Event Fabric request from %s: %s %s",
+                               client_ip, method, path)
+                response = Dashboard._json_response_error(
+                    401, "unauthorized",
+                    "Event Fabric token required (set NG_EVENT_FABRIC_TOKEN)")
             elif path.startswith("/api/event-fabric/intake"):
                 response = await self._event_fabric_intake(body)
             elif path == "/api/security-graph/summary":
@@ -892,6 +912,15 @@ class Dashboard:
                     response = self._http_response(403, _CONTENT_TEXT, "Admin access required")
                 else:
                     response = self._route(path)
+            elif path == "/api/wifi/scan":
+                # Async handler: must be awaited (previously routed through the
+                # sync _route() table, which returned an un-awaited coroutine
+                # and silently dropped the connection).  Scanning is an action,
+                # so only POST is accepted.
+                if method.upper() != "POST":
+                    response = self._http_response(405, _CONTENT_TEXT, "Method Not Allowed")
+                else:
+                    response = await self._api_wifi_scan()
             elif path == "/api/ai/live":
                 # SSE — takes over the connection; returns without writing a response
                 await self._sse_ai_live(writer)
@@ -943,7 +972,6 @@ class Dashboard:
             "/api/ids/alerts": self._api_ids_alerts,
             "/api/ids/rules": self._api_ids_rules,
             "/api/wifi/networks": self._api_wifi_networks,
-            "/api/wifi/scan": self._api_wifi_scan,
             "/api/wifi/status": self._api_wifi_status,
             "/api/wifi/metrics": self._api_wifi_metrics_route,
             "/api/cloaking/status": self._api_cloaking_status,
@@ -1012,7 +1040,7 @@ class Dashboard:
         if not hosts:
             # Fall back to aggregated fleet agent discovery data
             merged: dict[str, dict] = {}
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 for h in report.get("discovered_hosts", []):
                     ip = h.get("ip", "")
@@ -1119,7 +1147,7 @@ class Dashboard:
     def _fleet_wifi_networks(self) -> list[dict]:
         """Aggregate WiFi networks from all fleet agent reports."""
         seen: dict[str, dict] = {}
-        for aid, agent in self._fleet._data.get("agents", {}).items():
+        for _aid, agent in self._fleet._data.get("agents", {}).items():
             report = agent.get("last_report") or {}
             for net in report.get("wifi_networks", []):
                 ssid = net.get("ssid") or net.get("SSID") or ""
@@ -1145,9 +1173,9 @@ class Dashboard:
                 if connected:
                     scanner._last_connected = connected
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _build_wifi_metrics()", exc_info=True)
         if connected is None:
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 for net in report.get("wifi_networks", []):
                     if net.get("connected") or net.get("is_connected"):
@@ -1262,10 +1290,10 @@ class Dashboard:
                 if connected:
                     scanner._last_connected = connected
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _api_wifi_status()", exc_info=True)
         # Fall back to most recent fleet agent report for connected network
         if connected is None:
-            for aid, agent in self._fleet._data.get("agents", {}).items():
+            for _aid, agent in self._fleet._data.get("agents", {}).items():
                 report = agent.get("last_report") or {}
                 nets = report.get("wifi_networks", [])
                 for net in nets:
@@ -1274,7 +1302,7 @@ class Dashboard:
                         break
                 if connected:
                     break
-        fleet_nets = self._fleet_wifi_networks()
+        _fleet_nets = self._fleet_wifi_networks()
         scans_total = sum(
             a.get("report_count", 0)
             for a in self._fleet._data.get("agents", {}).values()
@@ -1335,7 +1363,7 @@ class Dashboard:
                 return self._json_response({k: list(v) if isinstance(v, (set, frozenset)) else v for k, v in topo.items()})
         # Build topology from fleet agent reports (gateway → hosts)
         topo: dict[str, list[str]] = {}
-        for aid, agent in self._fleet._data.get("agents", {}).items():
+        for _aid, agent in self._fleet._data.get("agents", {}).items():
             report = agent.get("last_report") or {}
             gateway = report.get("gateway", "")
             hosts = [h.get("ip", "") for h in report.get("discovered_hosts", []) if h.get("ip")]
@@ -1502,7 +1530,7 @@ class Dashboard:
             try:
                 arp_cache = scanner._read_arp_table()
             except Exception:
-                pass
+                logger.debug("Ignored non-fatal error in _ctrl_auditor_audit()", exc_info=True)
         if arp_cache:
             self.engine.auditor.set_arp_cache(arp_cache)
         for t in targets:
@@ -1939,7 +1967,7 @@ class Dashboard:
                         "medium": "medium",
                         "low": "low",
                     }
-                    severity_str = severity_map.get(alert_data.get("severity", "medium"), "medium")
+                    _severity_str = severity_map.get(alert_data.get("severity", "medium"), "medium")
                     
                     # Create payload string for signature matching
                     payload = f"{threat_type}: {alert_data.get('description', '')}. Items: {', '.join(alert_data.get('affected_items', [])[:3])}"
@@ -2002,6 +2030,35 @@ class Dashboard:
 
     def _api_fleet_key(self) -> str:
         return self._json_response({"key": self._fleet.fleet_key})
+
+    @staticmethod
+    def _event_fabric_authorized(headers: dict[str, str], client_ip: str) -> bool:
+        """Authorize Event Fabric intake / graph-summary requests.
+
+        These routes are exempt from the session login because external apps
+        (MASK, PakShield) call them.  Previously they were completely open to
+        anyone who could reach the dashboard port, letting any host inject
+        forged security events.  Now:
+
+        * If ``NG_EVENT_FABRIC_TOKEN`` is set, callers must present it via
+          ``X-Event-Fabric-Token`` or ``Authorization: Bearer <token>``
+          (constant-time comparison).
+        * If it is not set, only loopback clients are accepted, which keeps
+          the default same-host adapters working.
+        """
+        expected = os.environ.get("NG_EVENT_FABRIC_TOKEN", "").strip()
+        if expected:
+            supplied = headers.get("x-event-fabric-token", "").strip()
+            if not supplied:
+                auth = headers.get("authorization", "")
+                if auth.lower().startswith("bearer "):
+                    supplied = auth[7:].strip()
+            return bool(supplied) and hmac.compare_digest(
+                supplied.encode(), expected.encode())
+        try:
+            return ipaddress.ip_address(client_ip).is_loopback
+        except ValueError:
+            return False
 
     async def _event_fabric_intake(self, body: bytes) -> str:
         """POST /api/event-fabric/intake — ingest a CrossAppEnvelope from MASK / PakShield.
@@ -2071,12 +2128,11 @@ class Dashboard:
                 "graph": summary,
                 "storage": {
                     "total_events": len(storage.query()),
-                    "db_path": storage.db_path,
                 },
             })
         except Exception as exc:
             logger.exception("Graph summary failed: %s", exc)
-            return self._json_response_error(500, "summary_error", str(exc))
+            return self._json_response_error(500, "summary_error", "Internal error")
 
     def _api_fleet_agent(self, path: str) -> str:
         agent_id = path.split("/api/fleet/agent/", 1)[-1].split("/")[0]
@@ -2789,7 +2845,7 @@ class Dashboard:
 
     async def _ai_monitor_tick(self) -> None:
         """Single monitoring tick — ingest all fleet agents, update state."""
-        from datetime import datetime, timezone
+        from datetime import datetime
         now_iso = datetime.now(timezone.utc).isoformat()
         state = self._ai_state
         metrics = state["metrics"]
@@ -2800,8 +2856,8 @@ class Dashboard:
 
         for aid, agent in agents.items():
             diag = agent.get("last_diagnostics", {})
-            last_report = agent.get("last_report", {})
-            threat_reports = agent.get("threat_reports", [])
+            _last_report = agent.get("last_report", {})
+            _threat_reports = agent.get("threat_reports", [])
 
             # --- Live diagnostics (arrives every ~60s from probe) ---
             if diag:

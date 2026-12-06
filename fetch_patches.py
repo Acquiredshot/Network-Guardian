@@ -3,11 +3,26 @@
 Fetch recommended patches and fixes from the centralized dashboard
 """
 
+import logging
 import json
+import os
 import sys
 import requests
 from pathlib import Path
 from datetime import datetime
+
+def _tls_verify() -> bool | str:
+    """TLS verification setting for dashboard requests.
+
+    Verification is ON by default (credentials are sent in these requests).
+    Point ``NG_TLS_CA_BUNDLE`` at a CA/cert file for a self-signed dashboard,
+    or set ``NG_INSECURE_TLS=1`` to opt out explicitly (not recommended).
+    """
+    bundle = os.environ.get("NG_TLS_CA_BUNDLE", "").strip()
+    if bundle:
+        return bundle
+    return os.environ.get("NG_INSECURE_TLS", "") != "1"
+
 
 def _session_login(base_url: str, username: str, password: str):
     """Authenticate via dashboard session API and return a requests Session or None."""
@@ -18,14 +33,14 @@ def _session_login(base_url: str, username: str, password: str):
             json={"username": username, "password": password},
             headers={"Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest"},
             timeout=10,
-            verify=False,
+            verify=_tls_verify(),
         )
         if resp.status_code == 200:
             data = resp.json()
             if data.get("ok"):
                 return session
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("Ignored non-fatal error in _session_login()", exc_info=True)
     return None
 
 
@@ -117,7 +132,7 @@ def fetch_patches(dashboard_url: str, agent_id: str, username: str, password: st
             params={"agent_id": agent_id},
             auth=(username, password),
             timeout=10,
-            verify=False,
+            verify=_tls_verify(),
         )
 
         if response.status_code in (401, 403):
@@ -128,7 +143,7 @@ def fetch_patches(dashboard_url: str, agent_id: str, username: str, password: st
                     patches_url,
                     params={"agent_id": agent_id},
                     timeout=10,
-                    verify=False,
+                    verify=_tls_verify(),
                 )
 
         if response.status_code == 200:

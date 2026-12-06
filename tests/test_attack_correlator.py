@@ -7,7 +7,6 @@ Unit Tests: Probe Attack Correlator
 
 import pytest
 from datetime import datetime, timezone, timedelta
-from pathlib import Path
 
 from network_guardian.agent.probe_attack_correlator import ProbeAttackCorrelator
 

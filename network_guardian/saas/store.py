@@ -100,7 +100,7 @@ class SaaSStore:
         if len(parts) == 1:
             return sql
         rebuilt = [parts[0]]
-        for index, part in enumerate(parts[1:], start=1):
+        for _index, part in enumerate(parts[1:], start=1):
             rebuilt.append(f"%s{part}")
         return "".join(rebuilt)
 

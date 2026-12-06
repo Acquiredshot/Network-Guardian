@@ -53,7 +53,7 @@ def update_event_status(
     values.append(UUID(str(event_id)))
     with psycopg.connect(database_url, connect_timeout=2) as connection:
         connection.execute(
-            f"UPDATE normalized_events SET {', '.join(fields)} WHERE event_id = %s",
+            f"UPDATE normalized_events SET {', '.join(fields)} WHERE event_id = %s",  # noqa: S608
             values,
         )
 
@@ -302,7 +302,7 @@ def list_events(
     order_column = sort_columns.get(sort_by, "e.occurred_at")
     order_direction = "ASC" if sort_order.lower() == "asc" else "DESC"
     with psycopg.connect(database_url, row_factory=dict_row, connect_timeout=2) as connection:
-        total = connection.execute(f"SELECT count(*) AS count FROM normalized_events AS e {where}", values).fetchone()["count"]
+        total = connection.execute(f"SELECT count(*) AS count FROM normalized_events AS e {where}", values).fetchone()["count"]  # noqa: S608
         rows = connection.execute(
             f"""
             SELECT e.event_id, e.source, e.event_type, e.occurred_at, e.accepted_at,
@@ -322,7 +322,7 @@ def list_events(
             {where}
             ORDER BY {order_column} {order_direction}, e.event_id
             LIMIT %s OFFSET %s
-            """,
+            """,  # noqa: S608
             [*values, limit, offset],
         ).fetchall()
     return {"items": rows, "total": total, "limit": limit, "offset": offset}
@@ -351,7 +351,7 @@ def list_incidents(
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     with psycopg.connect(database_url, row_factory=dict_row, connect_timeout=2) as connection:
         total = connection.execute(
-            f"SELECT count(*) AS count FROM incidents AS i JOIN normalized_events AS e ON e.event_id = i.event_id {where}",
+            f"SELECT count(*) AS count FROM incidents AS i JOIN normalized_events AS e ON e.event_id = i.event_id {where}",  # noqa: S608
             values,
         ).fetchone()["count"]
         rows = connection.execute(
@@ -377,7 +377,7 @@ def list_incidents(
             ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'investigating' THEN 1 ELSE 2 END,
                      i.updated_at DESC, i.incident_id
             LIMIT %s OFFSET %s
-            """,
+            """,  # noqa: S608
             [*values, limit, offset],
         ).fetchall()
     return {"items": rows, "total": total, "limit": limit, "offset": offset}
@@ -407,7 +407,7 @@ def list_detections(
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     joins = "JOIN normalized_events AS e ON e.event_id = d.event_id JOIN incidents AS i ON i.incident_id = d.incident_id"
     with psycopg.connect(database_url, row_factory=dict_row, connect_timeout=2) as connection:
-        total = connection.execute(f"SELECT count(*) AS count FROM detections AS d {joins} {where}", values).fetchone()["count"]
+        total = connection.execute(f"SELECT count(*) AS count FROM detections AS d {joins} {where}", values).fetchone()["count"]  # noqa: S608
         rows = connection.execute(
             f"""
             SELECT d.detection_id, d.incident_id, d.event_id, d.rule, d.severity,
@@ -422,7 +422,7 @@ def list_detections(
             {where}
             ORDER BY d.detected_at DESC, d.detection_id DESC
             LIMIT %s OFFSET %s
-            """,
+            """,  # noqa: S608
             [*values, limit, offset],
         ).fetchall()
     return {"items": rows, "total": total, "limit": limit, "offset": offset}

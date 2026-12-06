@@ -10,7 +10,7 @@ from network_guardian.core.events import EventBus
 from network_guardian.core.plugins import Plugin, PluginRegistry
 from network_guardian.ai import AIEngine, AnomalyClassifier, PatternRecogniser, PredictionType
 from network_guardian.ai.nlp import NLPEngine
-from network_guardian.sensors import PingSensor, PortScanner, SystemMetricsSensor, SensorRegistry
+from network_guardian.sensors import SystemMetricsSensor, SensorRegistry
 
 
 # ---------------------------------------------------------------------------

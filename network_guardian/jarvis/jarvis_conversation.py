@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import random
 from typing import Any
@@ -303,7 +304,7 @@ def get_chat_reply(
         try:
             return _hermes_chat(user_text, _op, api_key, context)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("Ignored non-fatal error in get_chat_reply()", exc_info=True)
 
     # Canned fallback
     return random.choice(_CHAT_FALLBACKS)

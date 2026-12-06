@@ -19,7 +19,7 @@ print('    OK - version, author, license present')
 print()
 
 # ── 2. Public API surface ──
-from network_guardian import Config, Engine, SmartFirewallAgent
+from network_guardian import Config, SmartFirewallAgent
 print('[2] Public API: Config, Engine, SmartFirewallAgent')
 print('    OK - all three exports available')
 print()
@@ -109,7 +109,7 @@ print()
 
 # ── 6. Stats & reputation ──
 stats = agent.get_stats()
-print(f'[6] Agent Stats:')
+print('[6] Agent Stats:')
 print(f'    Scanned:    {stats["total_scanned"]}')
 print(f'    Blocked:    {stats["total_blocked"]} (detection-only, expected 0)')
 print(f'    Rules:      {stats["rules_enabled"]}/{stats["rules_total"]} enabled')
@@ -179,7 +179,7 @@ print('    OK - history + FP tracking works')
 print()
 
 # ── 11. Event bus integration ──
-from network_guardian.core.events import EventBus, Event
+from network_guardian.core.events import EventBus
 bus = EventBus()
 received = []
 async def collector(ev): received.append(ev)

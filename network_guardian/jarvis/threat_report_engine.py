@@ -225,7 +225,7 @@ class ThreatReportEngine:
             f"    Online         :  {_green(str(f.get('online', 0)))}",
             f"    Offline        :  {_dim(str(f.get('offline', 0)))}",
             f"    Unknown        :  {_yellow(str(f.get('unknown', 0)))}",
-            f"    High-Risk IPs  :  "
+            "    High-Risk IPs  :  "
             + (_red(', '.join(str(x) for x in risky)) if risky else _green("None detected")),
         ]
 

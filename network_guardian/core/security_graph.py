@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from network_guardian.core.events import CrossAppEnvelope, SEVERITY_VALUES
+from network_guardian.core.events import CrossAppEnvelope
 
 logger = logging.getLogger("network_guardian.core.security_graph")
 

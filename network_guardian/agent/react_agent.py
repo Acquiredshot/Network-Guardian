@@ -20,12 +20,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import platform
 import re
 import socket
 import subprocess
-import time
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -359,7 +357,7 @@ def _probe_connection_counts() -> tuple[dict[str, int], dict[str, set[int]], int
             per_ports.setdefault(ip, set()).add(port)
             total += 1
     except Exception:
-        pass
+        logger.debug("Ignored non-fatal error in _probe_connection_counts()", exc_info=True)
     return per_ip, per_ports, total
 
 
@@ -1593,7 +1591,7 @@ Automated protective actions executed: **{len([a for a in report.actions_taken i
         cycle: int,
     ) -> ThreatReport:
         """Auto-generate a detailed threat assessment report for this cycle."""
-        import uuid, socket as _socket
+        import uuid
 
         threats = strategy.get("threats", [])
         risk = strategy.get("risk_level", "low")
@@ -1753,7 +1751,7 @@ Automated protective actions executed: **{len([a for a in report.actions_taken i
         critical_str = ""
         if critical_titles:
             critical_str = (
-                f" The highest-priority finding(s) requiring immediate attention: "
+                " The highest-priority finding(s) requiring immediate attention: "
                 + "; ".join(f'"{x}"' for x in critical_titles[:3]) + "."
             )
 

@@ -17,8 +17,6 @@ from datetime import datetime, timezone
 sys.path.insert(0, str(Path(__file__).parent))
 
 from network_guardian.core.engine import Engine
-from network_guardian.core.events import Event
-from network_guardian.agent.smart_firewall_agent import SmartFirewallAgent
 
 
 async def test_threat_intelligence_feedback():
@@ -29,7 +27,7 @@ async def test_threat_intelligence_feedback():
 
     engine = Engine()
     bridge = engine.probe_bridge
-    firewall = engine.smart_firewall
+    _firewall = engine.smart_firewall
 
     # Simulate probe discovering HTTP service
     print("[*] Simulating probe discovery: HTTP service on 192.168.1.50:8080")
@@ -88,7 +86,7 @@ async def test_payload_harvesting():
 
         # Add to firewall
         firewall.add_dynamic_rule(rule)
-        print(f"    ✓ Rule added to firewall")
+        print("    ✓ Rule added to firewall")
 
     # Simulate probe exploiting XSS
     print("\n[*] Simulating probe exploitation: XSS on 192.168.1.50:8080")

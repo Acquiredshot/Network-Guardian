@@ -68,7 +68,7 @@ def _validate_scan_target(target: str) -> None:
     except ValueError:
         # Hostname — basic sanity check
         if not all(c.isalnum() or c in ".-" for c in target):
-            raise ValueError(f"Invalid target hostname: {target}")
+            raise ValueError(f"Invalid target hostname: {target}") from None
         return
     # Block link-local and loopback metadata endpoints (169.254.x.x)
     if addr.is_link_local:

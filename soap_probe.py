@@ -3,11 +3,21 @@
 # or distribution is strictly prohibited. See LICENSE for terms.
 #!/usr/bin/env python3
 """SOAP probe - try every possible auth path to get WLAN access."""
-import urllib3, requests
+import os
+import sys
+
+import urllib3
+import requests
 urllib3.disable_warnings()
 
-GW = "https://192.168.1.1"
-AUTH = ("admin", "Family10130120")
+# Credentials are NEVER hardcoded (previous revisions leaked a real router
+# password).  Supply them via environment variables before running.
+GW = os.environ.get("NG_ROUTER_URL", "https://192.168.1.1")
+_ROUTER_USER = os.environ.get("NG_ROUTER_USER", "admin")
+_ROUTER_PASSWORD = os.environ.get("NG_ROUTER_PASSWORD", "")
+if not _ROUTER_PASSWORD:
+    sys.exit("Set NG_ROUTER_PASSWORD (and optionally NG_ROUTER_USER / NG_ROUTER_URL)")
+AUTH = (_ROUTER_USER, _ROUTER_PASSWORD)
 SOAP_URL = GW + "/soap/server_sa/"
 
 ENVELOPE = (
@@ -35,8 +45,8 @@ def soap(action, ns, body_xml, auth=None, session=None):
 print("=== A: SOAPLogin (DeviceConfig) ===")
 body = (
     '<m:SOAPLogin xmlns:m="urn:NETGEAR-ROUTER:service:DeviceConfig:1">'
-    "<Username>admin</Username>"
-    "<Password>Family10130120</Password>"
+    f"<Username>{_ROUTER_USER}</Username>"
+    f"<Password>{_ROUTER_PASSWORD}</Password>"
     "</m:SOAPLogin>"
 )
 r = soap("SOAPLogin", "DeviceConfig:1", body, auth=AUTH)

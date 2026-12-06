@@ -27,7 +27,6 @@ Usage (from agent code):
 
 from __future__ import annotations
 
-import hashlib
 import http.client
 import json
 import logging
@@ -41,7 +40,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from network_guardian.utils.http import require_http_request
+from dataclasses import dataclass
 from typing import Optional
 
 logger = logging.getLogger("network_guardian.agent.covert")
@@ -388,7 +388,7 @@ class CovertComms:
                 body_dict["_t"] = secrets.token_hex(len(pad) // 2)
                 actual_payload = json.dumps(body_dict, separators=(",", ":")).encode()
             except Exception:
-                pass  # Not JSON — send as-is
+                logger.debug("Ignored non-fatal error in post()", exc_info=True)
 
         # Send decoy requests first to mask the real one
         if p.send_decoys and p.decoy_count > 0:
@@ -400,6 +400,7 @@ class CovertComms:
         )
         try:
             opener = self._opener or urllib.request.build_opener()
+            require_http_request(req)
             with opener.open(req, timeout=t) as resp:
                 body = json.loads(resp.read())
                 return True, body
@@ -431,6 +432,7 @@ class CovertComms:
         req = urllib.request.Request(url, method="GET", headers=full_headers)
         try:
             opener = self._opener or urllib.request.build_opener()
+            require_http_request(req)
             with opener.open(req, timeout=t) as resp:
                 body = json.loads(resp.read())
                 return True, body
@@ -575,11 +577,12 @@ class CovertComms:
                     target,
                     headers={"User-Agent": self._next_user_agent(), "Accept": "*/*"},
                 )
+                require_http_request(req)
                 with opener.open(req, timeout=5):
                     pass
                 logger.debug("Covert decoy: %s", target)
             except Exception:
-                pass  # Decoy failures are irrelevant
+                logger.debug("Ignored non-fatal error in _send_decoys()", exc_info=True)
 
     def _safe_url(self, url: str) -> str:
         """Return a safe-to-log version of a URL — always redacted."""

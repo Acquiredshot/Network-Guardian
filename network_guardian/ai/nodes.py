@@ -29,12 +29,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Callable, Coroutine, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from network_guardian.core.events import Event, EventBus
 
 if TYPE_CHECKING:
-    from network_guardian.config import Config
+    pass
 
 logger = logging.getLogger("network_guardian.ai.nodes")
 

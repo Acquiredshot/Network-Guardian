@@ -7,7 +7,6 @@ Unit Tests: Probe-Firewall Bridge
 
 import asyncio
 import pytest
-from pathlib import Path
 
 from network_guardian.core.events import Event, EventBus
 from network_guardian.agent.smart_firewall_agent import SmartFirewallAgent

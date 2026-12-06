@@ -17,14 +17,11 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
-import json
 import re
-import shutil
 import socket
 import subprocess
-import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 
@@ -307,7 +304,7 @@ def connections_to_feature_vectors(conns: list[Connection]) -> list[list[float]]
 
     for c in established:
         rport = c.remote_port
-        lport = c.local_port
+        _lport = c.local_port
 
         # Heuristic bytes_sent/recv based on port type
         if rport in (80, 8080):       # HTTP
@@ -469,7 +466,7 @@ async def main() -> None:
         print(f"  {colour}Port {port:<6}  {svc['process']:<20} PID {svc['pid']}{tag}{RESET}")
 
     if not services:
-        print(f"  (run with sudo for full port list)")
+        print("  (run with sudo for full port list)")
 
     # ── Active connections ────────────────────────────────────────────────────
     _section("4. ACTIVE CONNECTIONS")

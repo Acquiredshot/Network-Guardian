@@ -113,3 +113,9 @@ whatsapp_*.log
 node_modules/
 package-lock.json
 yarn.lock
+
+# Runtime logs / local test output (never commit; may contain local paths & usernames)
+dashboard.log
+dashboard_stderr.log
+test_results.txt
+*.log

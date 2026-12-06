@@ -11,7 +11,7 @@ discoveries and exploitations with the smart firewall system.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from network_guardian.core.events import Event
 

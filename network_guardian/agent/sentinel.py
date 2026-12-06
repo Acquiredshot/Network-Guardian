@@ -31,15 +31,10 @@ import argparse
 import asyncio
 import json
 import logging
-import os
 import platform
-import re
 import socket
 import subprocess
-import sys
 import time
-import urllib.request
-import urllib.error
 from collections import deque
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
@@ -47,6 +42,7 @@ from pathlib import Path
 from typing import Any
 
 from network_guardian.agent.covert_comms import CovertComms, build_comms
+from network_guardian.agent.probe import add_credential_args, resolve_credentials
 
 logger = logging.getLogger("ng-sentinel")
 
@@ -875,7 +871,7 @@ class SentinelBot:
                 # Collect flow stats
                 new_flows, closed_flows = self.flows.take_flow_stats()
                 flow_anomalies = self.flows.take_anomalies()
-                new_endpoints = self.flows.take_new_endpoints()
+                _new_endpoints = self.flows.take_new_endpoints()
                 bandwidth = self.flows.get_bandwidth_pattern()
                 long_lived = self.flows.get_long_lived_flows()
 
@@ -930,7 +926,7 @@ class SentinelBot:
 
                 # Build full report (probe-compatible format)
                 from network_guardian.agent.probe import (
-                    scan_wifi, collect_system_metrics, _get_local_ip, _get_subnet,
+                    collect_system_metrics, _get_local_ip, _get_subnet,
                 )
                 local_ip = _get_local_ip()
                 metrics = collect_system_metrics()
@@ -1078,10 +1074,7 @@ def main():
                         help="Base station URL (e.g. http://192.168.1.100:8080)")
     parser.add_argument("--key", required=True,
                         help="Legacy fleet key or SaaS API key")
-    parser.add_argument("--username", "-u",
-                        help="Wolfpak username (or prompted interactively)")
-    parser.add_argument("--password", "-p",
-                        help="Wolfpak password (or prompted interactively)")
+    add_credential_args(parser)
     parser.add_argument("--verbose", "-v", action="store_true")
     parser.add_argument(
         "--proxy",
@@ -1115,7 +1108,8 @@ def main():
     )
 
     # Authenticate (also through covert channel)
-    auth = _authenticate(args.base, args.key, args.username, args.password)
+    username, password = resolve_credentials(args)
+    auth = _authenticate(args.base, args.key, username, password)
     logger.info("Operator: %s | Role: %s",
                 auth.get("operator"), auth.get("role"))
 

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0,<76", "wheel"]
+requires = ["setuptools>=84.1,<86", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -28,9 +28,10 @@ dependencies = [
     "lxml>=5.0,<7",
     "psycopg>=3.2,<4",
     "rich>=13.7,<16",
-    "psutil>=5.9,<7",
-    "watchdog>=4.0,<7",
-    "reportlab>=4.0,<5",
+    "psutil>=7.0,<8",
+    "watchdog>=6.0,<8",
+    "reportlab>=4.0,<6",
+    "aiohttp>=3.11,<4",
 ]
 
 [project.optional-dependencies]
@@ -40,9 +41,10 @@ ai = [
     "langgraph>=1,<2",
 ]
 dev = [
-    "pytest>=7.0,<9",
-    "pytest-asyncio>=0.23,<1",
+    "pytest>=9.0.3,<10",
+    "pytest-asyncio>=1.0,<2",
     "ruff>=0.4,<1",
+    "pip-audit>=2.7,<3",
 ]
 remote = [
     "cmdop>=0.1",
@@ -72,9 +74,44 @@ network_guardian = ["saas/migrations/*.sql"]
 [tool.ruff]
 target-version = "py311"
 line-length = 100
+extend-exclude = ["tk9.0", ".venv", "NSEP/.github"]
+
+[tool.ruff.lint]
+# Explicit ruleset so new ruff releases don't silently change what "clean" means:
+#   E9/F  syntax errors + pyflakes (unused imports/variables, undefined names, redefinitions)
+#   E711-E714,E721,E722,E731  comparison / bare-except correctness checks
+#   B     flake8-bugbear (real bug patterns)
+#   S     flake8-bandit (security)
+select = ["E9", "F", "E711", "E712", "E713", "E714", "E721", "E722", "E731", "B", "S"]
+ignore = [
+    # Security tool that shells out to fixed system utilities (ip, netsh, ...) with
+    # argument lists (never shell=True with user input): reviewed, accepted.
+    "S603", "S607",
+    # urlopen() targets are operator-supplied base-station / local-service URLs.
+    # Every such call is preceded by require_http_url() (http/https allow-list).
+    "S310",
+    # "0.0.0.0" appears as a literal in blocklists/comparisons and as an opt-in bind
+    # address (default bind is 127.0.0.1).
+    "S104",
+    # random is used only for timing jitter, decoy traffic and synthetic datasets,
+    # never for secrets/tokens (those use `secrets`).
+    "S311",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Re-export modules: imports are the public API.
+"__init__.py" = ["F401", "F403"]
+# pytest asserts and throw-away secrets/paths are expected in tests.
+"tests/**" = ["S101", "S105", "S106", "S108", "S608", "E712", "B007"]
+"**/tests/**" = ["S101", "S105", "S106", "S108", "S608", "E712", "B007"]
+# Stand-alone verification scripts use assert as their check mechanism.
+"_verify_*.py" = ["S101", "E712"]
+"verify_system.py" = ["S101"]
+"live_test.py" = ["S101"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 filterwarnings = [
     "ignore:.*asyncio\\.get_event_loop_policy.*:DeprecationWarning",

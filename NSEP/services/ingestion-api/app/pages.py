@@ -113,7 +113,7 @@ def _secondary_navigation(active_page: Page) -> str:
 def _page_header(page: Page) -> str:
     if page.route == "dashboard":
         return ""
-    back_route = _group_default_route(page.group) if page.group else "dashboard"
+    _back_route = _group_default_route(page.group) if page.group else "dashboard"
     back_label = page.group if page.group else "Dashboard"
     return (
         '<div class="page-header">'

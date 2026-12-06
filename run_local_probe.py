@@ -68,9 +68,9 @@ def run_local_probe():
             "--base", base_url,
             "--key", fleet_key,  # Use the actual fleet key for signature verification
             "--interval", str(interval),
-            "--username", "admin",
-            "--password", "<password>",
         ]
+        # Credentials are inherited from the environment (NG_PROBE_USERNAME /
+        # NG_PROBE_PASSWORD) or the cached auth token — never on the command line.
 
         try:
             subprocess.run(cmd, cwd=str(probe_dir), env=env)
